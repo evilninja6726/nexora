@@ -199,12 +199,12 @@ fun ControllerScreen(
                     val alpha = profile.controlOpacity.coerceIn(0.25f, 1.0f)
 
                     // 1. L2 / R2 Analog Triggers with live analog fill bar
-                    drawAnalogTrigger(zones.l2Rect, "L2 / LT", st.leftTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
-                    drawAnalogTrigger(zones.r2Rect, "R2 / RT", st.rightTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
+                    drawAnalogTrigger(zones.l2Rect, "L2", st.leftTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
+                    drawAnalogTrigger(zones.r2Rect, "R2", st.rightTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
 
                     // 2. L1 / R1 Tactile Shoulder Bumpers
-                    drawShoulderBumper(zones.l1Rect, "L1 / LB", st.isButtonPressed(ControllerButtons.L1_LB), alpha, labelPaint)
-                    drawShoulderBumper(zones.r1Rect, "R1 / RB", st.isButtonPressed(ControllerButtons.R1_RB), alpha, labelPaint)
+                    drawShoulderBumper(zones.l1Rect, "L1", st.isButtonPressed(ControllerButtons.L1_LB), alpha, labelPaint)
+                    drawShoulderBumper(zones.r1Rect, "R1", st.isButtonPressed(ControllerButtons.R1_RB), alpha, labelPaint)
 
                     // 3. Left & Right 360-Degree Analog Joysticks
                     drawAnalogStick(
@@ -277,16 +277,16 @@ fun ControllerScreen(
             ) {
                 val (ledColor, statusText) = when (connectionPhase) {
                     is ConnectionPhase.Connected ->
-                        NexoraPalette.EmeraldReady to "${connectionPhase.activeInputMode.uppercase()} • ${"%.1f".format(connectionPhase.rttMs)} ms"
+                        NexoraPalette.EmeraldReady to "Connected • ${connectionPhase.serverName}"
                     is ConnectionPhase.Reconnecting ->
-                        NexoraPalette.SolarAmber to "RECONNECTING (${connectionPhase.attempt})"
+                        NexoraPalette.SolarAmber to "Reconnecting..."
                     else ->
-                        NexoraPalette.TextMuted to "LOCAL PREVIEW • ${profile.name.uppercase()}"
+                        NexoraPalette.TextMuted to "Preview • ${profile.name}"
                 }
 
                 Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(ledColor))
                 Text(
-                    text = if (isLayoutEditMode) "DRAG ANY CONTROL TO REPOSITION" else statusText,
+                    text = if (isLayoutEditMode) "Drag any button to move it" else statusText,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (isLayoutEditMode) NexoraPalette.CyberCyan else NexoraPalette.TextPrimary,
                 )

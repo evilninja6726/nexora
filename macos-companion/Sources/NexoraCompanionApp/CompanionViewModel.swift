@@ -34,7 +34,7 @@ public final class CompanionViewModel {
             telemetry = server.snapshotTelemetry()
             statusBanner = nil
         } catch {
-            statusBanner = "Server bind error: \(error.localizedDescription)"
+            statusBanner = "Could not start Wi-Fi connection. Close any duplicate NEXORA window and click Refresh."
         }
     }
 
@@ -76,18 +76,18 @@ public final class CompanionViewModel {
         do {
             if target.isBridgeInstalled {
                 try XInputBridgeManager.uninstallBridge(from: target)
-                statusBanner = "Restored original DLLs in \(target.displayName)."
+                statusBanner = "Turned off controller support for \(target.displayName)."
             } else {
                 guard let dllDir = XInputBridgeManager.locateBundledDllDirectory() else {
-                    statusBanner = "Bundled XInput bridge DLLs not found."
+                    statusBanner = "Controller setup files could not be found. Please reinstall NEXORA Companion."
                     return
                 }
                 try XInputBridgeManager.installBridge(into: target, dllSourceDir: dllDir)
-                statusBanner = "Installed NEXORA 64-bit XInput Gamepad Bridge into \(target.displayName)!"
+                statusBanner = "Controller support is ready for \(target.displayName)!"
             }
             refreshCrossOverTargets()
         } catch {
-            statusBanner = "Bridge error: \(error.localizedDescription)"
+            statusBanner = "Could not update game settings: \(error.localizedDescription)"
         }
     }
 
@@ -114,7 +114,7 @@ public final class CompanionViewModel {
             proc.currentDirectoryURL = dir
         }
         try? proc.run()
-        statusBanner = "Launching \(target.displayName) via CrossOver..."
+        statusBanner = "Starting \(target.displayName)..."
     }
 
     public func promptAccessibility() {

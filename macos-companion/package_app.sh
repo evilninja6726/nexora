@@ -61,15 +61,15 @@ cat > "$OUT_APP/Contents/Info.plist" << 'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>NEXORA Companion listens on your local Wi-Fi network so your NEXORA Android controller can pair and send low-latency gamepad inputs.</string>
+    <string>NEXORA Companion connects to your phone over your home Wi-Fi so you can use your phone as a wireless game controller.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_nexora._udp</string>

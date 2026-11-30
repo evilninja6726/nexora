@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,13 +52,52 @@ import com.nexora.controller.domain.model.JoystickConfig
 import com.nexora.controller.domain.model.ResponseCurve
 import com.nexora.controller.ui.theme.NexoraPalette
 
-private val AVAILABLE_MAC_KEYS = listOf(
-    "W", "A", "S", "D", "SPACE", "LEFT_SHIFT", "LEFT_CTRL", "LEFT_ALT",
-    "E", "F", "Q", "R", "C", "V", "H", "G", "X", "Z",
-    "TAB", "ESCAPE", "ENTER", "1", "2", "3", "4",
-    "UP_ARROW", "DOWN_ARROW", "LEFT_ARROW", "RIGHT_ARROW",
-    "MOUSE_LEFT", "MOUSE_RIGHT", "MOUSE_MIDDLE", "SCROLL_UP", "SCROLL_DOWN",
+private val FRIENDLY_MAC_KEYS = listOf(
+    "SPACE" to "Spacebar",
+    "MOUSE_LEFT" to "Left Mouse Click",
+    "MOUSE_RIGHT" to "Right Mouse Click",
+    "MOUSE_MIDDLE" to "Middle Mouse Click",
+    "SCROLL_UP" to "Mouse Scroll Up",
+    "SCROLL_DOWN" to "Mouse Scroll Down",
+    "W" to "W Key",
+    "A" to "A Key",
+    "S" to "S Key",
+    "D" to "D Key",
+    "E" to "E Key",
+    "F" to "F Key",
+    "Q" to "Q Key",
+    "R" to "R Key",
+    "C" to "C Key",
+    "V" to "V Key",
+    "H" to "H Key",
+    "G" to "G Key",
+    "X" to "X Key",
+    "Z" to "Z Key",
+    "LEFT_SHIFT" to "Shift",
+    "LEFT_CTRL" to "Ctrl",
+    "LEFT_ALT" to "Option / Alt",
+    "TAB" to "Tab",
+    "ESCAPE" to "Esc",
+    "ENTER" to "Enter",
+    "1" to "Number 1",
+    "2" to "Number 2",
+    "3" to "Number 3",
+    "4" to "Number 4",
+    "UP_ARROW" to "Up Arrow",
+    "DOWN_ARROW" to "Down Arrow",
+    "LEFT_ARROW" to "Left Arrow",
+    "RIGHT_ARROW" to "Right Arrow",
 )
+
+private fun friendlyKeyLabel(raw: String): String =
+    FRIENDLY_MAC_KEYS.firstOrNull { it.first == raw }?.second ?: raw
+
+private fun friendlyCurveLabel(curve: ResponseCurve): String = when (curve) {
+    ResponseCurve.LINEAR -> "Normal"
+    ResponseCurve.PRECISION -> "Smooth Aim"
+    ResponseCurve.AGGRESSIVE -> "Fast Turn"
+    ResponseCurve.S_CURVE -> "Balanced"
+}
 
 @Composable
 fun CustomizationDialog(
@@ -101,14 +139,14 @@ fun CustomizationDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("CONTROLLER STUDIO", style = MaterialTheme.typography.titleMedium, color = NexoraPalette.CyberCyan)
-                            Text("Active: ${activeProfile.name} (${activeProfile.gameTitle})", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.TextSecondary)
+                            Text("Controller Settings", style = MaterialTheme.typography.titleMedium, color = NexoraPalette.CyberCyan)
+                            Text("Selected Game Style: ${activeProfile.name}", fontSize = 12.sp, color = NexoraPalette.TextSecondary)
                         }
                         Button(
                             onClick = onDismiss,
                             colors = ButtonDefaults.buttonColors(containerColor = NexoraPalette.ElectricViolet),
                         ) {
-                            Text("DONE")
+                            Text("Done")
                         }
                     }
 
@@ -119,9 +157,9 @@ fun CustomizationDialog(
                         containerColor = NexoraPalette.CardSurface,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)),
                     ) {
-                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("LAYOUT & PROFILES") })
-                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("ANALOG STICKS") })
-                        Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("KEYBOARD MAPPING") })
+                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Buttons & Games") })
+                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Thumbsticks") })
+                        Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Keyboard Mode") })
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -171,25 +209,24 @@ private fun LayoutAndProfilesTab(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Left column: Sizing, Opacity, Handedness, Haptics, Input Mode
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SliderSetting(
-                title = "Button Scale: ${(active.buttonScale * 100).toInt()}%",
+                title = "Button Size: ${(active.buttonScale * 100).toInt()}%",
                 value = active.buttonScale,
                 range = 0.70f..1.50f,
                 onChange = { v -> onUpdateProfile { it.copy(buttonScale = v) } },
             )
             SliderSetting(
-                title = "Joystick Scale: ${(active.joystickScale * 100).toInt()}%",
+                title = "Thumbstick Size: ${(active.joystickScale * 100).toInt()}%",
                 value = active.joystickScale,
                 range = 0.70f..1.50f,
                 onChange = { v -> onUpdateProfile { it.copy(joystickScale = v) } },
             )
             SliderSetting(
-                title = "Control Opacity: ${(active.controlOpacity * 100).toInt()}%",
+                title = "Button Brightness / Visibility: ${(active.controlOpacity * 100).toInt()}%",
                 value = active.controlOpacity,
                 range = 0.25f..1.00f,
                 onChange = { v -> onUpdateProfile { it.copy(controlOpacity = v) } },
@@ -200,17 +237,17 @@ private fun LayoutAndProfilesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Controller Alignment", color = NexoraPalette.TextPrimary)
+                Text("Stick Layout", color = NexoraPalette.TextPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = active.alignment == ControllerAlignment.SYMMETRICAL_PS,
                         onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.SYMMETRICAL_PS) } },
-                        label = { Text("Symmetrical (PS)") },
+                        label = { Text("PlayStation Style") },
                     )
                     FilterChip(
                         selected = active.alignment == ControllerAlignment.ASYMMETRICAL_XBOX,
                         onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.ASYMMETRICAL_XBOX) } },
-                        label = { Text("Asymmetrical (Xbox)") },
+                        label = { Text("Xbox Style") },
                     )
                 }
             }
@@ -220,7 +257,7 @@ private fun LayoutAndProfilesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Handedness Layout", color = NexoraPalette.TextPrimary)
+                Text("Hand Mode", color = NexoraPalette.TextPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = active.handedness == HandednessLayout.RIGHT_HANDED,
@@ -240,7 +277,7 @@ private fun LayoutAndProfilesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Haptic Feedback & XInput Rumble", color = NexoraPalette.TextPrimary)
+                Text("Phone Vibration", color = NexoraPalette.TextPrimary)
                 Switch(
                     checked = active.hapticsEnabled,
                     onCheckedChange = { c -> onUpdateProfile { it.copy(hapticsEnabled = c) } },
@@ -252,7 +289,10 @@ private fun LayoutAndProfilesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Prefer CrossOver Native XInput Gamepad", color = NexoraPalette.TextPrimary)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Use Console Controller Mode", color = NexoraPalette.TextPrimary)
+                    Text("Turn off only if an older game requires Keyboard & Mouse", fontSize = 11.sp, color = NexoraPalette.TextSecondary)
+                }
                 Switch(
                     checked = active.preferXInput,
                     onCheckedChange = { c -> onUpdateProfile { it.copy(preferXInput = c) } },
@@ -260,12 +300,11 @@ private fun LayoutAndProfilesTab(
             }
         }
 
-        // Right column: Saved Game Profiles & Create Custom Profile
         Column(
             modifier = Modifier.weight(0.95f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("GAME PROFILES", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.VioletGlow)
+            Text("Saved Game Styles", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.VioletGlow)
             for (p in profiles) {
                 val isSelected = p.id == active.id
                 Surface(
@@ -284,37 +323,39 @@ private fun LayoutAndProfilesTab(
                             Text(p.gameTitle, fontSize = 11.sp, color = NexoraPalette.TextSecondary)
                         }
                         if (isSelected) {
-                            Text("ACTIVE", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.CyberCyan)
+                            Text("Selected", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NexoraPalette.CyberCyan)
                         }
                     }
                 }
             }
 
             Spacer(Modifier.height(4.dp))
-            Text("SAVE NEW GAME PROFILE", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.CyberCyan)
+            Text("Save a New Game Preset", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = onNewName,
-                    label = { Text("Profile Name") },
+                    label = { Text("Preset Name") },
+                    placeholder = { Text("e.g. Cyberpunk") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = newGame,
                     onValueChange = onNewGame,
-                    label = { Text("Game") },
+                    label = { Text("Notes") },
+                    placeholder = { Text("e.g. Action") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCreateProfile, modifier = Modifier.weight(1f)) {
-                    Text("SAVE AS NEW PROFILE")
+                    Text("Save New Preset")
                 }
                 if (active.id.startsWith("custom-")) {
                     OutlinedButton(onClick = onDeleteProfile) {
-                        Text("DELETE", color = NexoraPalette.CrimsonAlert)
+                        Text("Delete", color = NexoraPalette.CrimsonAlert)
                     }
                 }
             }
@@ -332,13 +373,13 @@ private fun StickTuningTab(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         StickColumnEditor(
-            title = "LEFT JOYSTICK (MOVEMENT)",
+            title = "Left Stick (Walking & Steering)",
             config = active.leftStickConfig,
             onChange = { cfg -> onUpdateProfile { it.copy(leftStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
         )
         StickColumnEditor(
-            title = "RIGHT JOYSTICK (CAMERA / AIM)",
+            title = "Right Stick (Camera & Aiming)",
             config = active.rightStickConfig,
             onChange = { cfg -> onUpdateProfile { it.copy(rightStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
@@ -363,26 +404,26 @@ private fun StickColumnEditor(
             modifier = Modifier.padding(14.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = NexoraPalette.CyberCyan)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
             SliderSetting(
-                title = "Dead-Zone: ${(config.deadZone * 100).toInt()}%",
+                title = "Center Rest Zone: ${(config.deadZone * 100).toInt()}% (stops accidental movement)",
                 value = config.deadZone,
                 range = 0.0f..0.40f,
                 onChange = { onChange(config.copy(deadZone = it)) },
             )
             SliderSetting(
-                title = "Sensitivity: ${"%.2f".format(config.sensitivity)}x",
+                title = "Stick Speed: ${"%.1f".format(config.sensitivity)}x",
                 value = config.sensitivity,
                 range = 0.35f..2.20f,
                 onChange = { onChange(config.copy(sensitivity = it)) },
             )
-            Text("Response Curve", color = NexoraPalette.TextSecondary, fontSize = 12.sp)
+            Text("Stick Feel", color = NexoraPalette.TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (curve in ResponseCurve.entries) {
                     FilterChip(
                         selected = config.responseCurve == curve,
                         onClick = { onChange(config.copy(responseCurve = curve)) },
-                        label = { Text(curve.name.replace('_', ' '), fontSize = 11.sp) },
+                        label = { Text(friendlyCurveLabel(curve), fontSize = 11.sp) },
                     )
                 }
             }
@@ -397,27 +438,27 @@ private fun KeyMappingTab(
 ) {
     val orderedSlots = remember {
         listOf(
-            "MOVE_UP" to "Left Stick Up",
-            "MOVE_DOWN" to "Left Stick Down",
-            "MOVE_LEFT" to "Left Stick Left",
-            "MOVE_RIGHT" to "Left Stick Right",
-            "A" to "A Button (South)",
-            "B" to "B Button (East)",
-            "X" to "X Button (West)",
-            "Y" to "Y Button (North)",
-            "L1" to "L1 / LB Shoulder",
-            "R1" to "R1 / RB Shoulder",
-            "L2" to "L2 / LT Trigger",
-            "R2" to "R2 / RT Trigger",
-            "L3" to "L3 Stick Click",
-            "R3" to "R3 Stick Click",
+            "MOVE_UP" to "Move Forward (Left Stick Up)",
+            "MOVE_DOWN" to "Move Back (Left Stick Down)",
+            "MOVE_LEFT" to "Move Left (Left Stick Left)",
+            "MOVE_RIGHT" to "Move Right (Left Stick Right)",
+            "A" to "A Button (Bottom)",
+            "B" to "B Button (Right)",
+            "X" to "X Button (Left)",
+            "Y" to "Y Button (Top)",
+            "L1" to "L1 Shoulder Button",
+            "R1" to "R1 Shoulder Button",
+            "L2" to "L2 Trigger",
+            "R2" to "R2 Trigger",
+            "L3" to "L3 Button",
+            "R3" to "R3 Button",
             "DPAD_UP" to "D-Pad Up",
             "DPAD_DOWN" to "D-Pad Down",
             "DPAD_LEFT" to "D-Pad Left",
             "DPAD_RIGHT" to "D-Pad Right",
-            "START" to "Start / Menu",
-            "SELECT" to "Select / Inventory",
-            "HOME" to "Home / Guide",
+            "START" to "Start / Pause",
+            "SELECT" to "Select / Map",
+            "HOME" to "Center NEXORA Button",
         )
     }
 
@@ -426,7 +467,7 @@ private fun KeyMappingTab(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = "Used automatically when Mac Companion is in Keyboard/Mouse fallback mode (Right Stick always controls smooth 360° Mouse Look):",
+            text = "Only used when Keyboard Mode is selected for older games (the Right Stick automatically moves the mouse):",
             style = MaterialTheme.typography.bodyMedium,
             color = NexoraPalette.TextSecondary,
         )
@@ -471,13 +512,13 @@ private fun KeyBindingSelectorCard(
         ) {
             Text(label, fontSize = 12.sp, color = NexoraPalette.TextPrimary)
             Box {
-                Text(currentBinding, style = MaterialTheme.typography.labelMedium, color = NexoraPalette.CyberCyan)
+                Text(friendlyKeyLabel(currentBinding), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NexoraPalette.CyberCyan)
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    for (keyOpt in AVAILABLE_MAC_KEYS) {
+                    for ((rawKey, friendlyName) in FRIENDLY_MAC_KEYS) {
                         DropdownMenuItem(
-                            text = { Text(keyOpt) },
+                            text = { Text(friendlyName) },
                             onClick = {
-                                onSelectBinding(keyOpt)
+                                onSelectBinding(rawKey)
                                 expanded = false
                             },
                         )

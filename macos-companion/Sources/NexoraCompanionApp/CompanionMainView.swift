@@ -23,7 +23,7 @@ public struct CompanionMainView: View {
             headerBar
             if let banner = vm.statusBanner {
                 Text(banner)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(cyan)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
@@ -57,12 +57,12 @@ public struct CompanionMainView: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(cyan)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("NEXORA COMPANION")
+                    Text("NEXORA")
                         .font(.system(size: 18, weight: .black))
                         .tracking(2)
                         .foregroundStyle(.white)
-                    Text("WIRELESS CONTROLLER RECEIVER FOR MACOS & CROSSOVER")
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    Text("Use your Android phone as a wireless game controller")
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(cyan)
                 }
             }
@@ -75,10 +75,10 @@ public struct CompanionMainView: View {
                     .frame(width: 9, height: 9)
                 Text(
                     vm.telemetry.connectedClient != nil
-                        ? "CONNECTED • \(vm.telemetry.packetsPerSecond) Hz"
-                        : (vm.telemetry.isListening ? "LISTENING ON WI-FI" : "OFFLINE")
+                        ? "Phone Connected"
+                        : (vm.telemetry.isListening ? "Ready to Connect" : "Not Ready")
                 )
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(.white)
             }
             .padding(.horizontal, 12)
@@ -89,7 +89,7 @@ public struct CompanionMainView: View {
             Button {
                 vm.restartServer()
             } label: {
-                Label("Restart Receiver", systemImage: "arrow.clockwise")
+                Label("Refresh", systemImage: "arrow.clockwise")
                     .font(.system(size: 11, weight: .semibold))
             }
             .buttonStyle(.bordered)
@@ -99,20 +99,20 @@ public struct CompanionMainView: View {
     private var connectionAndPinCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("WI-FI CONNECTION & PAIRING", systemImage: "wifi")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                Label("Connect Your Phone", systemImage: "wifi")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(cyan)
                 Spacer()
-                let ipList = vm.telemetry.localIpAddresses.isEmpty ? "127.0.0.1" : vm.telemetry.localIpAddresses.joined(separator: ", ")
-                Text("\(ipList) : \(vm.telemetry.controlPort)")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                let ipList = vm.telemetry.localIpAddresses.isEmpty ? "Check Wi-Fi" : vm.telemetry.localIpAddresses.joined(separator: ", ")
+                Text("Mac Wi-Fi Address: \(ipList)")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white)
             }
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("6-DIGIT PAIRING PIN")
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    Text("One-Time PIN")
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
                     HStack(spacing: 10) {
                         Text(vm.telemetry.pairingPin)
@@ -131,15 +131,15 @@ public struct CompanionMainView: View {
 
                 if let client = vm.telemetry.connectedClient {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("ACTIVE ANDROID CONTROLLER")
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        Text("Connected Phone")
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(emerald)
                         Text(client.deviceName)
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.white)
                         HStack {
-                            Text("\(client.ipAddress) • \(client.activeProfileName)")
-                                .font(.system(size: 11, design: .monospaced))
+                            Text("Layout: \(client.activeProfileName)")
+                                .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                             Spacer()
                             Button("Disconnect") {
@@ -154,10 +154,10 @@ public struct CompanionMainView: View {
                     .background(cardElevated, in: RoundedRectangle(cornerRadius: 10))
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("WAITING FOR ANDROID PHONE")
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        Text("How to Connect")
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(amber)
-                        Text("Open NEXORA on your phone on the same Wi-Fi and select this Mac or enter the IP & PIN.")
+                        Text("Open NEXORA on your phone on the same Wi-Fi, enter this PIN once, and tap your Mac.")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -176,20 +176,20 @@ public struct CompanionMainView: View {
         let s = vm.telemetry.latestSnapshot
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("LIVE CONTROLLER TELEMETRY", systemImage: "waveform.path.ecg")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                Label("Test Your Buttons", systemImage: "gamecontroller")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(cyan)
                 Spacer()
-                Text("Packets: \(vm.telemetry.packetsReceivedTotal)")
-                    .font(.system(size: 11, design: .monospaced))
+                Text("Press any button on your phone to test")
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
 
             HStack(spacing: 16) {
-                TriggerMeter(label: "L2 / LT", value: Double(s.leftTrigger) / 255.0, accent: cyan)
-                StickRadarView(label: "LEFT STICK", x: Double(s.leftStickX) / 32767.0, y: Double(s.leftStickY) / 32767.0, accent: cyan)
-                StickRadarView(label: "RIGHT STICK", x: Double(s.rightStickX) / 32767.0, y: Double(s.rightStickY) / 32767.0, accent: violet)
-                TriggerMeter(label: "R2 / RT", value: Double(s.rightTrigger) / 255.0, accent: violet)
+                TriggerMeter(label: "L2", value: Double(s.leftTrigger) / 255.0, accent: cyan)
+                StickRadarView(label: "Left Stick", x: Double(s.leftStickX) / 32767.0, y: Double(s.leftStickY) / 32767.0, accent: cyan)
+                StickRadarView(label: "Right Stick", x: Double(s.rightStickX) / 32767.0, y: Double(s.rightStickY) / 32767.0, accent: violet)
+                TriggerMeter(label: "R2", value: Double(s.rightTrigger) / 255.0, accent: violet)
             }
             .frame(maxWidth: .infinity)
 
@@ -198,19 +198,19 @@ public struct CompanionMainView: View {
                 ButtonBadge("B", active: (s.buttons & NexoraButtons.b) != 0, color: crimson)
                 ButtonBadge("X", active: (s.buttons & NexoraButtons.x) != 0, color: cyan)
                 ButtonBadge("Y", active: (s.buttons & NexoraButtons.y) != 0, color: amber)
-                ButtonBadge("HOME", active: (s.buttons & NexoraButtons.homeGuide) != 0, color: violet)
+                ButtonBadge("Home", active: (s.buttons & NexoraButtons.homeGuide) != 0, color: violet)
 
-                ButtonBadge("L1/LB", active: (s.buttons & NexoraButtons.l1) != 0, color: cyan)
-                ButtonBadge("R1/RB", active: (s.buttons & NexoraButtons.r1) != 0, color: cyan)
+                ButtonBadge("L1", active: (s.buttons & NexoraButtons.l1) != 0, color: cyan)
+                ButtonBadge("R1", active: (s.buttons & NexoraButtons.r1) != 0, color: cyan)
                 ButtonBadge("L3", active: (s.buttons & NexoraButtons.l3) != 0, color: violet)
                 ButtonBadge("R3", active: (s.buttons & NexoraButtons.r3) != 0, color: violet)
-                ButtonBadge("START", active: (s.buttons & NexoraButtons.start) != 0, color: emerald)
+                ButtonBadge("Start", active: (s.buttons & NexoraButtons.start) != 0, color: emerald)
 
-                ButtonBadge("SELECT", active: (s.buttons & NexoraButtons.selectBack) != 0, color: emerald)
-                ButtonBadge("UP", active: (s.buttons & NexoraButtons.dpadUp) != 0, color: cyan)
-                ButtonBadge("DOWN", active: (s.buttons & NexoraButtons.dpadDown) != 0, color: cyan)
-                ButtonBadge("LEFT", active: (s.buttons & NexoraButtons.dpadLeft) != 0, color: cyan)
-                ButtonBadge("RIGHT", active: (s.buttons & NexoraButtons.dpadRight) != 0, color: cyan)
+                ButtonBadge("Select", active: (s.buttons & NexoraButtons.selectBack) != 0, color: emerald)
+                ButtonBadge("Up", active: (s.buttons & NexoraButtons.dpadUp) != 0, color: cyan)
+                ButtonBadge("Down", active: (s.buttons & NexoraButtons.dpadDown) != 0, color: cyan)
+                ButtonBadge("Left", active: (s.buttons & NexoraButtons.dpadLeft) != 0, color: cyan)
+                ButtonBadge("Right", active: (s.buttons & NexoraButtons.dpadRight) != 0, color: cyan)
             }
         }
         .padding(14)
@@ -222,64 +222,68 @@ public struct CompanionMainView: View {
     private var inputModeAndCrossOverCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("GAME INPUT TRANSLATION ENGINE", systemImage: "cpu")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                Label("Game Control Mode", systemImage: "slider.horizontal.3")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(cyan)
                 Spacer()
                 Picker("", selection: Binding(
                     get: { vm.telemetry.inputMode },
                     set: { vm.selectInputMode($0) }
                 )) {
-                    Text("CrossOver XInput Gamepad").tag(CompanionInputMode.crossoverXInput)
-                    Text("Keyboard & Mouse Fallback").tag(CompanionInputMode.keyboardMouse)
+                    Text("Controller Mode").tag(CompanionInputMode.crossoverXInput)
+                    Text("Keyboard & Mouse").tag(CompanionInputMode.keyboardMouse)
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 290)
+                .frame(width: 260)
             }
 
             if vm.telemetry.inputMode == .crossoverXInput {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("DETECTED CROSSOVER BOTTLES & GAMES")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        Text("Your CrossOver Games")
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Refresh") { vm.refreshCrossOverTargets() }
+                        Button("Refresh List") { vm.refreshCrossOverTargets() }
                             .controlSize(.mini)
                     }
 
                     if vm.crossoverTargets.isEmpty {
-                        Text("No CrossOver bottles found in ~/Library/Application Support/CrossOver/Bottles.")
+                        Text("No CrossOver games found yet. Install a game in CrossOver first, then click Refresh List.")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(vm.crossoverTargets) { target in
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     HStack(spacing: 6) {
                                         Text(target.displayName)
                                             .font(.system(size: 13, weight: .bold))
                                             .foregroundStyle(.white)
-                                        Text(target.isBridgeInstalled ? "XINPUT READY" : "BRIDGE NOT INSTALLED")
-                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                            .padding(.horizontal, 6)
+                                        Text(target.isBridgeInstalled ? "Ready to Play" : "Setup Needed")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .padding(.horizontal, 7)
                                             .padding(.vertical, 2)
                                             .background((target.isBridgeInstalled ? emerald : amber).opacity(0.22), in: Capsule())
                                             .foregroundStyle(target.isBridgeInstalled ? emerald : amber)
                                     }
-                                    Text(target.gameBinariesPath?.path ?? target.bottlePath.path)
-                                        .font(.system(size: 10, design: .monospaced))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
+                                    Text(
+                                        target.isBridgeInstalled
+                                            ? "Controller support is active for this game"
+                                            : "Click Enable Controller once before playing"
+                                    )
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                                 }
                                 Spacer()
-                                Button(target.isBridgeInstalled ? "Restore Original" : "Enable XInput") {
+                                Button(target.isBridgeInstalled ? "Turn Off" : "Enable Controller") {
                                     vm.toggleBridgeInstallation(for: target)
                                 }
                                 .controlSize(.small)
 
                                 if target.gameExecutablePath != nil {
-                                    Button("Launch Game") {
+                                    Button("Play Game") {
                                         vm.launchGameInCrossOver(target)
                                     }
                                     .controlSize(.small)
@@ -297,15 +301,15 @@ public struct CompanionMainView: View {
                     Image(systemName: vm.isAccessibilityTrusted ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(vm.isAccessibilityTrusted ? emerald : amber)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(vm.isAccessibilityTrusted ? "macOS Accessibility Permission Granted" : "Accessibility Permission Required for Keyboard/Mouse Injection")
+                        Text(vm.isAccessibilityTrusted ? "Keyboard & Mouse Control Ready" : "Allow Keyboard & Mouse Control")
                             .font(.system(size: 12, weight: .bold))
-                        Text("Grant Accessibility access to NEXORA Companion in System Settings > Privacy & Security > Accessibility.")
-                            .font(.system(size: 10))
+                        Text("Turn on NEXORA Companion in System Settings > Privacy & Security > Accessibility so it can press keys for older games.")
+                            .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
                     if !vm.isAccessibilityTrusted {
-                        Button("Grant Access") {
+                        Button("Open Settings") {
                             vm.promptAccessibility()
                         }
                         .controlSize(.small)
@@ -321,24 +325,54 @@ public struct CompanionMainView: View {
     }
 
     private var keyMappingInspectorCard: some View {
-        let slots = [
-            "MOVE_UP", "MOVE_DOWN", "MOVE_LEFT", "MOVE_RIGHT",
-            "A", "B", "X", "Y", "L1", "R1", "L2", "R2", "L3", "R3",
-            "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "START", "SELECT", "HOME"
+        let slots: [(id: String, label: String)] = [
+            ("MOVE_UP", "Move Forward"),
+            ("MOVE_DOWN", "Move Back"),
+            ("MOVE_LEFT", "Move Left"),
+            ("MOVE_RIGHT", "Move Right"),
+            ("A", "A Button"),
+            ("B", "B Button"),
+            ("X", "X Button"),
+            ("Y", "Y Button"),
+            ("L1", "L1 Button"),
+            ("R1", "R1 Button"),
+            ("L2", "L2 Trigger"),
+            ("R2", "R2 Trigger"),
+            ("L3", "Left Stick Press"),
+            ("R3", "Right Stick Press"),
+            ("DPAD_UP", "D-Pad Up"),
+            ("DPAD_DOWN", "D-Pad Down"),
+            ("DPAD_LEFT", "D-Pad Left"),
+            ("DPAD_RIGHT", "D-Pad Right"),
+            ("START", "Start / Pause"),
+            ("SELECT", "Select / Map"),
+            ("HOME", "Home")
         ]
-        let keyOptions = [
-            "W", "A", "S", "D", "SPACE", "LEFT_SHIFT", "LEFT_CTRL", "LEFT_ALT",
-            "E", "F", "Q", "R", "C", "V", "H", "G", "TAB", "ESCAPE", "ENTER",
-            "1", "2", "3", "4", "MOUSE_LEFT", "MOUSE_RIGHT", "SCROLL_UP", "SCROLL_DOWN"
+        let keyOptions: [(id: String, label: String)] = [
+            ("W", "W"), ("A", "A"), ("S", "S"), ("D", "D"),
+            ("SPACE", "Spacebar"),
+            ("LEFT_SHIFT", "Shift"),
+            ("LEFT_CTRL", "Ctrl"),
+            ("LEFT_ALT", "Option / Alt"),
+            ("E", "E"), ("F", "F"), ("Q", "Q"), ("R", "R"),
+            ("C", "C"), ("V", "V"), ("H", "H"), ("G", "G"),
+            ("TAB", "Tab"),
+            ("ESCAPE", "Esc"),
+            ("ENTER", "Enter"),
+            ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"),
+            ("MOUSE_LEFT", "Left Click"),
+            ("MOUSE_RIGHT", "Right Click"),
+            ("SCROLL_UP", "Scroll Up"),
+            ("SCROLL_DOWN", "Scroll Down")
         ]
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("KEYBOARD / MOUSE FALLBACK MAPPING", systemImage: "keyboard")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                Label("Keyboard & Mouse Shortcuts (Backup Mode)", systemImage: "keyboard")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(cyan)
                 Spacer()
-                Button("Reset Outlast 2 Defaults") {
+                Button("Reset Defaults") {
                     vm.resetKeyMappingsToOutlast2()
                 }
                 .controlSize(.mini)
@@ -346,18 +380,18 @@ public struct CompanionMainView: View {
 
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                    ForEach(slots, id: \.self) { slot in
+                    ForEach(slots, id: \.id) { slot in
                         HStack {
-                            Text(slot)
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            Text(slot.label)
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(
-                                get: { vm.keyMappings[slot] ?? "SPACE" },
-                                set: { vm.updateKeyMapping(slot: slot, keyName: $0) }
+                                get: { vm.keyMappings[slot.id] ?? "SPACE" },
+                                set: { vm.updateKeyMapping(slot: slot.id, keyName: $0) }
                             )) {
-                                ForEach(keyOptions, id: \.self) { opt in
-                                    Text(opt).tag(opt)
+                                ForEach(keyOptions, id: \.id) { opt in
+                                    Text(opt.label).tag(opt.id)
                                 }
                             }
                             .labelsHidden()
@@ -398,8 +432,8 @@ private struct StickRadarView: View {
                     .frame(width: 16, height: 16)
                     .offset(x: x * 32.0, y: -y * 32.0)
             }
-            Text("\(label) (\(String(format: "%+.2f, %+.2f", x, y)))")
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+            Text(label)
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -422,7 +456,7 @@ private struct TriggerMeter: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(accent.opacity(0.4), lineWidth: 1))
             Text(label)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -441,7 +475,7 @@ private struct ButtonBadge: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 10, weight: .bold, design: .monospaced))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(active ? .white : .secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)

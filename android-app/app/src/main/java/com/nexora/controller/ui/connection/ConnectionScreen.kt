@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,7 +41,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -57,12 +59,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -72,6 +72,7 @@ import com.nexora.controller.domain.model.DiscoveredHost
 import com.nexora.controller.ui.NexoraUiState
 import com.nexora.controller.ui.theme.NexoraPalette
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionScreen(
     uiState: NexoraUiState,
@@ -111,7 +112,7 @@ fun ConnectionScreen(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // LEFT PANE: Brand Header + Auto-Discovery Radar + Discovered Macs + Profiles
+            // LEFT PANE: Brand Header + Nearby Macs + Game Style
             Column(
                 modifier = Modifier
                     .weight(1.08f)
@@ -156,8 +157,8 @@ fun ConnectionScreen(
                                 color = NexoraPalette.TextPrimary,
                             )
                             Text(
-                                text = "WIRELESS GAMEPAD FOR MACOS & CROSSOVER",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "Wireless Controller for Your Mac",
+                                fontSize = 12.sp,
                                 color = NexoraPalette.CyberCyan,
                             )
                         }
@@ -166,7 +167,7 @@ fun ConnectionScreen(
                     StatusPill(phase = uiState.connectionPhase)
                 }
 
-                // Discovered Mac Companions Card
+                // Nearby Macs Card
                 Surface(
                     color = NexoraPalette.CardSurface.copy(alpha = 0.92f),
                     shape = RoundedCornerShape(16.dp),
@@ -181,21 +182,22 @@ fun ConnectionScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.WifiTethering,
-                                    contentDescription = "Auto Discovery",
+                                    imageVector = Icons.Default.Wifi,
+                                    contentDescription = "Wi-Fi",
                                     tint = NexoraPalette.VioletGlow,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "NEARBY MAC COMPANIONS",
+                                    text = "Your Macs on Wi-Fi",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = NexoraPalette.TextPrimary,
                                 )
                             }
                             Text(
-                                text = "LAN ONLY",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "Same Wi-Fi",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = NexoraPalette.EmeraldReady,
                             )
                         }
@@ -209,7 +211,7 @@ fun ConnectionScreen(
                                     .padding(14.dp),
                             ) {
                                 Text(
-                                    text = "Scanning local Wi-Fi via mDNS & UDP broadcast (port 47990)... Launch NEXORA Companion on your MacBook or use Manual IP on the right.",
+                                    text = "Looking for your Mac... Open NEXORA Companion on your MacBook while connected to the same Wi-Fi, or enter your Mac's Wi-Fi address on the right.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = NexoraPalette.TextSecondary,
                                 )
@@ -227,7 +229,7 @@ fun ConnectionScreen(
                     }
                 }
 
-                // Active Game Profile Quick Selector
+                // Game Style Selector
                 Surface(
                     color = NexoraPalette.CardSurface.copy(alpha = 0.92f),
                     shape = RoundedCornerShape(16.dp),
@@ -241,7 +243,7 @@ fun ConnectionScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "ACTIVE CONTROLLER PROFILE",
+                                text = "Game Style",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = NexoraPalette.TextPrimary,
                             )
@@ -252,15 +254,16 @@ fun ConnectionScreen(
                             ) {
                                 Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("CUSTOMIZE", style = MaterialTheme.typography.labelMedium)
+                                Text("Settings", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            for (profile in uiState.profiles.take(4)) {
+                            for (profile in uiState.profiles.take(5)) {
                                 val selected = profile.id == uiState.activeProfile.id
                                 FilterChip(
                                     selected = selected,
@@ -283,7 +286,7 @@ fun ConnectionScreen(
                 }
             }
 
-            // RIGHT PANE: Pairing PIN + Manual IP/Port Fallback + Instant Test Pad
+            // RIGHT PANE: Simple PIN + Manual Wi-Fi Address + Preview Controller
             Surface(
                 color = NexoraPalette.CardSurface.copy(alpha = 0.95f),
                 shape = RoundedCornerShape(16.dp),
@@ -303,13 +306,13 @@ fun ConnectionScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
-                                contentDescription = "Pairing & Direct Link",
+                                contentDescription = "Connect",
                                 tint = NexoraPalette.CyberCyan,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "PAIRING & DIRECT IP LINK",
+                                text = "Quick Connect",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = NexoraPalette.TextPrimary,
                             )
@@ -318,8 +321,8 @@ fun ConnectionScreen(
                         OutlinedTextField(
                             value = uiState.pinInput,
                             onValueChange = onPinChange,
-                            label = { Text("6-Digit Mac Pairing PIN (first connect)") },
-                            placeholder = { Text("e.g. 482910") },
+                            label = { Text("6-Digit PIN (shown on your Mac)") },
+                            placeholder = { Text("Only needed the first time") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             colors = textFieldColors(),
@@ -328,31 +331,18 @@ fun ConnectionScreen(
                                 .testTag("pin_input"),
                         )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = uiState.manualHost,
-                                onValueChange = onManualHostChange,
-                                label = { Text("Mac Local IP") },
-                                placeholder = { Text("192.168.1.20") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                                colors = textFieldColors(),
-                                modifier = Modifier
-                                    .weight(0.68f)
-                                    .testTag("manual_ip_input"),
-                            )
-                            OutlinedTextField(
-                                value = uiState.manualPort,
-                                onValueChange = onManualPortChange,
-                                label = { Text("Port") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                colors = textFieldColors(),
-                                modifier = Modifier
-                                    .weight(0.32f)
-                                    .testTag("manual_port_input"),
-                            )
-                        }
+                        OutlinedTextField(
+                            value = uiState.manualHost,
+                            onValueChange = onManualHostChange,
+                            label = { Text("Mac Wi-Fi Address (if not listed)") },
+                            placeholder = { Text("Example: 192.168.1.20") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            colors = textFieldColors(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("manual_ip_input"),
+                        )
 
                         if (uiState.connectionPhase is ConnectionPhase.AuthFailed) {
                             Text(
@@ -363,7 +353,7 @@ fun ConnectionScreen(
                             )
                         } else if (uiState.connectionPhase is ConnectionPhase.Reconnecting) {
                             Text(
-                                text = "Reconnecting to ${uiState.connectionPhase.host} (attempt ${uiState.connectionPhase.attempt})...",
+                                text = "Reconnecting to your Mac...",
                                 color = NexoraPalette.SolarAmber,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -387,9 +377,8 @@ fun ConnectionScreen(
                             Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (uiState.connectionPhase is ConnectionPhase.Connecting) "CONNECTING..." else "CONNECT WIRELESSLY",
+                                text = if (uiState.connectionPhase is ConnectionPhase.Connecting) "Connecting..." else "Connect to Mac",
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
                             )
                         }
 
@@ -405,9 +394,9 @@ fun ConnectionScreen(
                             Icon(Icons.Default.SportsEsports, contentDescription = null, tint = NexoraPalette.CyberCyan, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "OPEN CONTROLLER SURFACE",
+                                text = "Preview Controller",
                                 color = NexoraPalette.CyberCyan,
-                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
@@ -445,19 +434,18 @@ private fun DiscoveredHostRow(
             Column {
                 Text(text = host.hostName, color = NexoraPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(
-                    text = "${host.address}:${host.controlPort} • UDP ${host.udpPort}",
+                    text = if (isPaired) "Saved Mac • Tap to connect" else "Tap to connect (${host.address})",
                     color = NexoraPalette.TextSecondary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 )
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (isPaired) {
-                Icon(Icons.Default.CheckCircle, contentDescription = "Paired", tint = NexoraPalette.EmeraldReady, modifier = Modifier.size(16.dp))
-                Text("PAIRED", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.EmeraldReady)
+                Icon(Icons.Default.CheckCircle, contentDescription = "Saved", tint = NexoraPalette.EmeraldReady, modifier = Modifier.size(16.dp))
+                Text("Saved", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NexoraPalette.EmeraldReady)
             } else {
-                Text("PAIR", style = MaterialTheme.typography.labelMedium, color = NexoraPalette.VioletGlow)
+                Text("Connect", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NexoraPalette.VioletGlow)
             }
         }
     }
@@ -466,11 +454,11 @@ private fun DiscoveredHostRow(
 @Composable
 private fun StatusPill(phase: ConnectionPhase) {
     val (dotColor, label) = when (phase) {
-        is ConnectionPhase.Connected -> NexoraPalette.EmeraldReady to "LIVE • ${"%.1f".format(phase.rttMs)} ms"
-        is ConnectionPhase.Connecting -> NexoraPalette.CyberCyan to "HANDSHAKING"
-        is ConnectionPhase.Reconnecting -> NexoraPalette.SolarAmber to "RECONNECTING"
-        is ConnectionPhase.AuthFailed -> NexoraPalette.CrimsonAlert to "PAIRING REQUIRED"
-        ConnectionPhase.Disconnected -> NexoraPalette.TextMuted to "STANDBY"
+        is ConnectionPhase.Connected -> NexoraPalette.EmeraldReady to "Connected"
+        is ConnectionPhase.Connecting -> NexoraPalette.CyberCyan to "Connecting..."
+        is ConnectionPhase.Reconnecting -> NexoraPalette.SolarAmber to "Reconnecting..."
+        is ConnectionPhase.AuthFailed -> NexoraPalette.CrimsonAlert to "Enter PIN"
+        ConnectionPhase.Disconnected -> NexoraPalette.TextMuted to "Not Connected"
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -487,7 +475,7 @@ private fun StatusPill(phase: ConnectionPhase) {
                 .background(dotColor),
         )
         Spacer(Modifier.width(8.dp))
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = NexoraPalette.TextPrimary)
+        Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NexoraPalette.TextPrimary)
     }
 }
 

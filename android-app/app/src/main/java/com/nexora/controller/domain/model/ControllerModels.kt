@@ -151,14 +151,14 @@ data class ControllerProfile(
         fun builtInPresets(): List<ControllerProfile> = listOf(
             ControllerProfile(
                 id = "crossover-xinput",
-                name = "CrossOver Console Pro",
-                gameTitle = "Any XInput PC Game",
+                name = "Standard",
+                gameTitle = "Works with most games",
                 preferXInput = true,
             ),
             ControllerProfile(
                 id = "outlast-2",
-                name = "Outlast 2 Survival",
-                gameTitle = "Outlast 2 (CrossOver)",
+                name = "Outlast 2",
+                gameTitle = "Horror & Survival",
                 preferXInput = true,
                 leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.05f, responseCurve = ResponseCurve.LINEAR),
                 rightStickConfig = JoystickConfig(deadZone = 0.08f, sensitivity = 1.15f, responseCurve = ResponseCurve.PRECISION),
@@ -166,8 +166,8 @@ data class ControllerProfile(
             ),
             ControllerProfile(
                 id = "fps-competitive",
-                name = "FPS Precision",
-                gameTitle = "First-Person Shooters",
+                name = "Shooter",
+                gameTitle = "Action & FPS Games",
                 preferXInput = true,
                 rightStickConfig = JoystickConfig(deadZone = 0.06f, sensitivity = 1.25f, responseCurve = ResponseCurve.S_CURVE),
                 customKeyMappings = mapOf(
@@ -196,16 +196,16 @@ data class ControllerProfile(
             ),
             ControllerProfile(
                 id = "gta-openworld",
-                name = "GTA / Open World",
-                gameTitle = "GTA & Action Games",
+                name = "GTA / Action",
+                gameTitle = "Open-World Games",
                 preferXInput = true,
                 leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.10f, responseCurve = ResponseCurve.S_CURVE),
                 rightStickConfig = JoystickConfig(deadZone = 0.08f, sensitivity = 1.15f, responseCurve = ResponseCurve.PRECISION),
             ),
             ControllerProfile(
                 id = "racing-pro",
-                name = "Racing Pro",
-                gameTitle = "Forza / NFS / Racing",
+                name = "Racing",
+                gameTitle = "Driving & Racing Games",
                 preferXInput = true,
                 joystickScale = 1.15f,
                 leftStickConfig = JoystickConfig(deadZone = 0.05f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),

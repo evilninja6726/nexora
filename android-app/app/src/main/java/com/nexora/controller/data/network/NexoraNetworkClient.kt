@@ -186,11 +186,11 @@ class NexoraNetworkClient(
     ) {
         val cleanHost = hostAddress.trim()
         if (!LocalNetworkGuard.isAllowedLocalHost(cleanHost)) {
-            _connectionPhase.value = ConnectionPhase.AuthFailed("Blocked: only local Wi-Fi (RFC1918) IP addresses are allowed.")
+            _connectionPhase.value = ConnectionPhase.AuthFailed("Please enter the Wi-Fi address shown on your Mac app (for example, 192.168.1.20).")
             return
         }
         if (controlPort !in 1024..65535) {
-            _connectionPhase.value = ConnectionPhase.AuthFailed("Port must be between 1024 and 65535.")
+            _connectionPhase.value = ConnectionPhase.AuthFailed("Please use port 47991 (the default connection port).")
             return
         }
 
@@ -338,7 +338,7 @@ class NexoraNetworkClient(
                 authMode = "PIN"
                 secretBytes = pinCode.toByteArray(StandardCharsets.UTF_8)
             } else {
-                return@withContext SessionOutcome.FatalAuth("Enter the 6-digit Pairing PIN shown on NEXORA Mac Companion.")
+                return@withContext SessionOutcome.FatalAuth("Enter the 6-digit PIN shown on the NEXORA app on your Mac.")
             }
 
             val nonceBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
