@@ -6,5 +6,6 @@ local.properties
 **/.cxx/
 macos-companion/.build/
 macos-companion/dist/*.dSYM
+dist/
 crossover-xinput-bridge/out/*.obj
 !crossover-xinput-bridge/out/*.dll

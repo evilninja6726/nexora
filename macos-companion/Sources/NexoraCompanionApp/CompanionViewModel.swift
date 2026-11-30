@@ -96,14 +96,20 @@ public final class CompanionViewModel {
             NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/CrossOver.app"))
             return
         }
-        let wineBin = URL(fileURLWithPath: "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/CrossOver-Hosted Application/wine")
-        guard FileManager.default.isExecutableFile(atPath: wineBin.path) else {
+        let cxRoot = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver"
+        let wineloader = URL(fileURLWithPath: "\(cxRoot)/CrossOver-Hosted Application/wineloader")
+        guard FileManager.default.isExecutableFile(atPath: wineloader.path) else {
             NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/CrossOver.app"))
             return
         }
         let proc = Process()
-        proc.executableURL = wineBin
-        proc.arguments = ["--bottle", target.displayName, exe.path]
+        proc.executableURL = wineloader
+        proc.arguments = [exe.path]
+        var env = ProcessInfo.processInfo.environment
+        env["CX_ROOT"] = cxRoot
+        env["WINEPREFIX"] = target.bottlePath.path
+        env["WINEDLLOVERRIDES"] = "xinput1_3,xinput1_4,xinput9_1_0=n,b"
+        proc.environment = env
         if let dir = target.gameBinariesPath {
             proc.currentDirectoryURL = dir
         }

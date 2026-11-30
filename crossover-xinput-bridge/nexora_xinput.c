@@ -126,7 +126,53 @@ __declspec(dllimport) void __stdcall GetSystemTimeAsFileTime(FILETIME* lpSystemT
 static BOOL g_enabled = 1;
 static HANDLE g_stateHandle = INVALID_HANDLE_VALUE;
 static HANDLE g_rumbleHandle = INVALID_HANDLE_VALUE;
+static HANDLE g_proofHandle = INVALID_HANDLE_VALUE;
 static uint32_t g_rumbleSeq = 0;
+static uint32_t g_getStateCalls = 0;
+static uint32_t g_getCapsCalls = 0;
+
+typedef struct _NexoraGameProof {
+    uint32_t magic;        /* 0x4E585256 ("NXRV") */
+    uint32_t getCapsCalls;
+    uint32_t getStateCalls;
+    uint16_t lastButtons;
+    uint8_t  lastLT;
+    uint8_t  lastRT;
+    int16_t  lastLX;
+    int16_t  lastLY;
+    int16_t  lastRX;
+    int16_t  lastRY;
+} NexoraGameProof;
+
+static void write_game_proof(const XINPUT_GAMEPAD* gp) {
+    if (g_proofHandle == INVALID_HANDLE_VALUE) {
+        g_proofHandle = CreateFileA(
+            "Y:\\Library\\Application Support\\NEXORA\\xinput_game_proof.bin",
+            GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            0,
+            OPEN_ALWAYS,
+            FILE_ATTRIBUTE_NORMAL,
+            0
+        );
+    }
+    if (g_proofHandle != INVALID_HANDLE_VALUE) {
+        NexoraGameProof p;
+        p.magic = 0x4E585256U;
+        p.getCapsCalls = g_getCapsCalls;
+        p.getStateCalls = g_getStateCalls;
+        p.lastButtons = gp ? gp->wButtons : 0;
+        p.lastLT = gp ? gp->bLeftTrigger : 0;
+        p.lastRT = gp ? gp->bRightTrigger : 0;
+        p.lastLX = gp ? gp->sThumbLX : 0;
+        p.lastLY = gp ? gp->sThumbLY : 0;
+        p.lastRX = gp ? gp->sThumbRX : 0;
+        p.lastRY = gp ? gp->sThumbRY : 0;
+        DWORD w = 0;
+        SetFilePointer(g_proofHandle, 0, 0, FILE_BEGIN);
+        WriteFile(g_proofHandle, &p, sizeof(p), &w, 0);
+    }
+}
 
 static uint64_t current_unix_ms(void) {
     FILETIME ft;
@@ -186,6 +232,10 @@ BOOL __stdcall DllMain(HANDLE hInst, DWORD reason, void* reserved) {
             CloseHandle(g_rumbleHandle);
             g_rumbleHandle = INVALID_HANDLE_VALUE;
         }
+        if (g_proofHandle != INVALID_HANDLE_VALUE) {
+            CloseHandle(g_proofHandle);
+            g_proofHandle = INVALID_HANDLE_VALUE;
+        }
     }
     return 1;
 }
@@ -205,10 +255,14 @@ static DWORD read_xinput_internal(DWORD dwUserIndex, XINPUT_STATE* pState, WORD 
     }
 
     pState->dwPacketNumber = shared.packetNumber;
+    g_getStateCalls++;
     uint64_t nowMs = current_unix_ms();
     /* Fail-safe: zero all buttons/axes if companion deactivated input or stopped heartbeat > 2000ms */
     if (!g_enabled || !shared.inputActive ||
         (nowMs > shared.updatedUnixMs && (nowMs - shared.updatedUnixMs) > 2000ULL)) {
+        if ((g_getStateCalls & 0x1FU) == 1U) {
+            write_game_proof(&pState->Gamepad);
+        }
         return ERROR_SUCCESS;
     }
 
@@ -219,6 +273,9 @@ static DWORD read_xinput_internal(DWORD dwUserIndex, XINPUT_STATE* pState, WORD 
     pState->Gamepad.sThumbLY      = shared.thumbLY;
     pState->Gamepad.sThumbRX      = shared.thumbRX;
     pState->Gamepad.sThumbRY      = shared.thumbRY;
+    if ((g_getStateCalls & 0x07U) == 1U || pState->Gamepad.wButtons != 0 || pState->Gamepad.sThumbLX != 0) {
+        write_game_proof(&pState->Gamepad);
+    }
     return ERROR_SUCCESS;
 }
 
@@ -278,6 +335,8 @@ DWORD __stdcall NexoraXInputGetCapabilities(DWORD dwUserIndex, DWORD dwFlags, XI
     pCapabilities->Gamepad.sThumbRY = (SHORT)-64;
     pCapabilities->Vibration.wLeftMotorSpeed = 0xFFFFU;
     pCapabilities->Vibration.wRightMotorSpeed = 0xFFFFU;
+    g_getCapsCalls++;
+    write_game_proof(0);
     return ERROR_SUCCESS;
 }
 

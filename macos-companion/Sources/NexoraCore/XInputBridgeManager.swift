@@ -241,21 +241,20 @@ public final class XInputBridgeManager: @unchecked Sendable {
         // 3. Ensure Wine DllOverrides in bottle user.reg sets native,builtin for xinput1_3 / 1_4 / 9_1_0
         let userReg = target.bottlePath.appendingPathComponent("user.reg")
         if fm.fileExists(atPath: userReg.path),
-           var regText = try? String(contentsOf: userReg, encoding: .utf8) {
-            if !regText.contains("\"*xinput1_3\"=\"native,builtin\"") {
-                let overrideBlock = """
-
-                [Software\\\\Wine\\\\DllOverrides]
-                "*xinput1_3"="native,builtin"
-                "*xinput1_4"="native,builtin"
-                "*xinput9_1_0"="native,builtin"
-                "xinput1_3"="native,builtin"
-                "xinput1_4"="native,builtin"
-                "xinput9_1_0"="native,builtin"
-
-                """
-                regText.append(overrideBlock)
-                try regText.write(to: userReg, atomically: true, encoding: .utf8)
+           var regText = try? String(contentsOf: userReg, encoding: .utf8),
+           !regText.contains("\"*xinput1_3\"=\"native,builtin\"") {
+            let entries = "\"*xinput1_3\"=\"native,builtin\"\n\"*xinput1_4\"=\"native,builtin\"\n\"*xinput9_1_0\"=\"native,builtin\"\n"
+            if let range = regText.range(of: "[Software\\\\Wine\\\\DllOverrides]") {
+                if let lineEnd = regText[range.upperBound...].firstIndex(of: "\n") {
+                    let afterHeader = regText.index(after: lineEnd)
+                    if regText[afterHeader...].hasPrefix("#time="),
+                       let afterTime = regText[afterHeader...].firstIndex(of: "\n") {
+                        regText.insert(contentsOf: entries, at: regText.index(after: afterTime))
+                    } else {
+                        regText.insert(contentsOf: entries, at: afterHeader)
+                    }
+                    try regText.write(to: userReg, atomically: true, encoding: .utf8)
+                }
             }
         }
     }

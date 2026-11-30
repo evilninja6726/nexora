@@ -1,0 +1,254 @@
+{
+  "android-app/app/build.gradle.kts": {
+    "mtime": 1796061528.8146207,
+    "seen": 1796063391.8736792,
+    "ast_hash": "f69b1e5a7ee50f4330891010f46959be",
+    "semantic_hash": "f69b1e5a7ee50f4330891010f46959be"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/MainActivity.kt": {
+    "mtime": 1796062396.2272763,
+    "seen": 1796063391.873682,
+    "ast_hash": "f76ee76d42d2fbd257286e099935915c",
+    "semantic_hash": "f76ee76d42d2fbd257286e099935915c"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/data/network/NexoraNetworkClient.kt": {
+    "mtime": 1796062132.9241273,
+    "seen": 1796063391.873683,
+    "ast_hash": "bfa56302980c295d0decbc47f7ddef7a",
+    "semantic_hash": "bfa56302980c295d0decbc47f7ddef7a"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/data/protocol/NexoraProtocol.kt": {
+    "mtime": 1796061958.5725982,
+    "seen": 1796063391.873684,
+    "ast_hash": "3bbde255d918c9ff566ee46746e92eba",
+    "semantic_hash": "3bbde255d918c9ff566ee46746e92eba"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/data/repository/PairingTrustStore.kt": {
+    "mtime": 1796062130.2423759,
+    "seen": 1796063391.873684,
+    "ast_hash": "2bc0c1577f78f5f34a2d7ceb1401bd1a",
+    "semantic_hash": "2bc0c1577f78f5f34a2d7ceb1401bd1a"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/data/repository/ProfileStorage.kt": {
+    "mtime": 1796061960.4043329,
+    "seen": 1796063391.873685,
+    "ast_hash": "7268c0bfaebab8f892963d79ffed9d6f",
+    "semantic_hash": "7268c0bfaebab8f892963d79ffed9d6f"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/domain/model/ControllerModels.kt": {
+    "mtime": 1796061630.5770657,
+    "seen": 1796063391.873685,
+    "ast_hash": "1b6f8f3c12dfeffae00bd99429b69b75",
+    "semantic_hash": "1b6f8f3c12dfeffae00bd99429b69b75"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/domain/processor/StickProcessor.kt": {
+    "mtime": 1796061956.937844,
+    "seen": 1796063391.873686,
+    "ast_hash": "a223aab4c49130a2ee1156707596c6b3",
+    "semantic_hash": "a223aab4c49130a2ee1156707596c6b3"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/NexoraViewModel.kt": {
+    "mtime": 1796062134.8397474,
+    "seen": 1796063391.873686,
+    "ast_hash": "963f758e1d2bdd51fde4847b62c560ed",
+    "semantic_hash": "963f758e1d2bdd51fde4847b62c560ed"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/connection/ConnectionScreen.kt": {
+    "mtime": 1796062391.9211617,
+    "seen": 1796063391.873687,
+    "ast_hash": "97f345063f72d06882fcfb578cab9384",
+    "semantic_hash": "97f345063f72d06882fcfb578cab9384"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/controller/ControllerLayoutMetrics.kt": {
+    "mtime": 1796061961.5803478,
+    "seen": 1796063391.873687,
+    "ast_hash": "946bec476a9796bb99fb968c2de08b91",
+    "semantic_hash": "946bec476a9796bb99fb968c2de08b91"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/controller/ControllerScreen.kt": {
+    "mtime": 1796062393.1518817,
+    "seen": 1796063391.873688,
+    "ast_hash": "75d4285d7e675dca71dae53643b2fd17",
+    "semantic_hash": "75d4285d7e675dca71dae53643b2fd17"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/controller/HapticEngine.kt": {
+    "mtime": 1796062131.3541422,
+    "seen": 1796063391.873688,
+    "ast_hash": "fc7ecfa9200fa74cb8c9bb76050c84b0",
+    "semantic_hash": "fc7ecfa9200fa74cb8c9bb76050c84b0"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/controller/MultiTouchControllerEngine.kt": {
+    "mtime": 1796061962.8732162,
+    "seen": 1796063391.873688,
+    "ast_hash": "f7abf854797cb5fb5e910cefbdad0044",
+    "semantic_hash": "f7abf854797cb5fb5e910cefbdad0044"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/customization/CustomizationSheet.kt": {
+    "mtime": 1796062394.9867227,
+    "seen": 1796063391.8736892,
+    "ast_hash": "76518ec39120ef7c649eb0f0c702c5b8",
+    "semantic_hash": "76518ec39120ef7c649eb0f0c702c5b8"
+  },
+  "android-app/app/src/main/java/com/nexora/controller/ui/theme/NexoraTheme.kt": {
+    "mtime": 1796062390.95671,
+    "seen": 1796063391.8736892,
+    "ast_hash": "9f6ed12e52cad1ad2979545239aa8b65",
+    "semantic_hash": "9f6ed12e52cad1ad2979545239aa8b65"
+  },
+  "android-app/app/src/test/java/com/nexora/controller/data/protocol/NexoraProtocolAndSecurityTest.kt": {
+    "mtime": 1796061784.88013,
+    "seen": 1796063391.8736901,
+    "ast_hash": "b88f86d60939c9cb8364bcff76426d4b",
+    "semantic_hash": "b88f86d60939c9cb8364bcff76426d4b"
+  },
+  "android-app/app/src/test/java/com/nexora/controller/data/repository/ProfileRepositoryAndCustomizationTest.kt": {
+    "mtime": 1796061702.1204119,
+    "seen": 1796063391.8736901,
+    "ast_hash": "3ce77f8f39bd0377accdc90d93633e05",
+    "semantic_hash": "3ce77f8f39bd0377accdc90d93633e05"
+  },
+  "android-app/app/src/test/java/com/nexora/controller/domain/processor/StickProcessorTest.kt": {
+    "mtime": 1796061699.0173206,
+    "seen": 1796063391.8736908,
+    "ast_hash": "ebd576b49db69a5f15175a0464281bee",
+    "semantic_hash": "ebd576b49db69a5f15175a0464281bee"
+  },
+  "android-app/app/src/test/java/com/nexora/controller/ui/AndroidControllerUiAndRotationTest.kt": {
+    "mtime": 1796062447.1333058,
+    "seen": 1796063391.8736908,
+    "ast_hash": "74c713cf81a724b77f103cdb0c2cd5e8",
+    "semantic_hash": "74c713cf81a724b77f103cdb0c2cd5e8"
+  },
+  "android-app/app/src/test/java/com/nexora/controller/ui/controller/MultiTouchControllerEngineTest.kt": {
+    "mtime": 1796061701.2584014,
+    "seen": 1796063391.8736908,
+    "ast_hash": "3777d15a5528dc0d18a2cea4f84467d5",
+    "semantic_hash": "3777d15a5528dc0d18a2cea4f84467d5"
+  },
+  "android-app/build.gradle.kts": {
+    "mtime": 1796061524.7757053,
+    "seen": 1796063391.8736918,
+    "ast_hash": "bba76ea97d932b9f30114fa1dbba29e2",
+    "semantic_hash": "bba76ea97d932b9f30114fa1dbba29e2"
+  },
+  "android-app/gradlew": {
+    "mtime": 1796061567.7765825,
+    "seen": 1796063391.8736918,
+    "ast_hash": "a43be8432bac3ffd05b3769aa42fe996",
+    "semantic_hash": "a43be8432bac3ffd05b3769aa42fe996"
+  },
+  "android-app/settings.gradle.kts": {
+    "mtime": 1796061523.1053138,
+    "seen": 1796063391.873693,
+    "ast_hash": "7b19623a95634f4a1e2b02bcd1eb940f",
+    "semantic_hash": "7b19623a95634f4a1e2b02bcd1eb940f"
+  },
+  "crossover-xinput-bridge/build_bridge.py": {
+    "mtime": 1796061470.207272,
+    "seen": 1796063391.873693,
+    "ast_hash": "3e1c04bd95069f0cb07ae342cdcd4d1e",
+    "semantic_hash": "3e1c04bd95069f0cb07ae342cdcd4d1e"
+  },
+  "crossover-xinput-bridge/nexora_xinput.c": {
+    "mtime": 1796061468.8004286,
+    "seen": 1796063391.873694,
+    "ast_hash": "0e360942cdd9986bff7c0af17ea3aef0",
+    "semantic_hash": "0e360942cdd9986bff7c0af17ea3aef0"
+  },
+  "crossover-xinput-bridge/pe_link.py": {
+    "mtime": 1796061482.1991436,
+    "seen": 1796063391.873694,
+    "ast_hash": "0e2e2fd216a8d817b52f462f272d5e49",
+    "semantic_hash": "0e2e2fd216a8d817b52f462f272d5e49"
+  },
+  "macos-companion/Package.swift": {
+    "mtime": 1796062493.9888153,
+    "seen": 1796063391.873694,
+    "ast_hash": "52cb4204cc729edc8376e3dc29a3da93",
+    "semantic_hash": "52cb4204cc729edc8376e3dc29a3da93"
+  },
+  "macos-companion/Sources/NexoraCompanionApp/CompanionMainView.swift": {
+    "mtime": 1796062935.1763582,
+    "seen": 1796063391.873695,
+    "ast_hash": "3bd8c97723a9ce4cac6fe2403ef3f9a0",
+    "semantic_hash": "3bd8c97723a9ce4cac6fe2403ef3f9a0"
+  },
+  "macos-companion/Sources/NexoraCompanionApp/CompanionViewModel.swift": {
+    "mtime": 1796062933.9747422,
+    "seen": 1796063391.873695,
+    "ast_hash": "5775dd400f7f582d5c1765828f51bf16",
+    "semantic_hash": "5775dd400f7f582d5c1765828f51bf16"
+  },
+  "macos-companion/Sources/NexoraCompanionApp/NexoraCompanionApp.swift": {
+    "mtime": 1796062936.4485765,
+    "seen": 1796063391.873696,
+    "ast_hash": "f42fabf33bbc8971bc913c856ffd6667",
+    "semantic_hash": "f42fabf33bbc8971bc913c856ffd6667"
+  },
+  "macos-companion/Sources/NexoraCore/CGEventInputInjector.swift": {
+    "mtime": 1796062805.3254733,
+    "seen": 1796063391.873696,
+    "ast_hash": "aaed694af75dcd600bba9f453bf0554d",
+    "semantic_hash": "aaed694af75dcd600bba9f453bf0554d"
+  },
+  "macos-companion/Sources/NexoraCore/NexoraCompanionServer.swift": {
+    "mtime": 1796062806.7116108,
+    "seen": 1796063391.873697,
+    "ast_hash": "8a7002900c3ee19fa87b294b8f667e4e",
+    "semantic_hash": "8a7002900c3ee19fa87b294b8f667e4e"
+  },
+  "macos-companion/Sources/NexoraCore/NexoraProtocol.swift": {
+    "mtime": 1796062552.8657322,
+    "seen": 1796063391.873697,
+    "ast_hash": "072eb21a1e67837baa4db43aea341981",
+    "semantic_hash": "072eb21a1e67837baa4db43aea341981"
+  },
+  "macos-companion/Sources/NexoraCore/XInputBridgeManager.swift": {
+    "mtime": 1796062803.7986946,
+    "seen": 1796063391.873697,
+    "ast_hash": "193df4f9be7d4a70f4bd0f4a80016451",
+    "semantic_hash": "193df4f9be7d4a70f4bd0f4a80016451"
+  },
+  "macos-companion/Tests/NexoraCoreTests/NexoraCompanionTests.swift": {
+    "mtime": 1796062937.9171753,
+    "seen": 1796063391.873698,
+    "ast_hash": "9094ddc500c9fc379e2e003361397e2b",
+    "semantic_hash": "9094ddc500c9fc379e2e003361397e2b"
+  },
+  "macos-companion/Tests/RunTestsMain.swift": {
+    "mtime": 1796063075.8225033,
+    "seen": 1796063391.873698,
+    "ast_hash": "13c12f64cb560381cc3672a56cfc493b",
+    "semantic_hash": "13c12f64cb560381cc3672a56cfc493b"
+  },
+  "macos-companion/package_app.sh": {
+    "mtime": 1796063097.0474665,
+    "seen": 1796063391.8736992,
+    "ast_hash": "4d900e44e46e21ef1ce5933810eb96b3",
+    "semantic_hash": "4d900e44e46e21ef1ce5933810eb96b3"
+  },
+  "macos-companion/run_tests.sh": {
+    "mtime": 1796063098.1139107,
+    "seen": 1796063391.8736992,
+    "ast_hash": "2664edafac1744c54f89c4df26da6334",
+    "semantic_hash": "2664edafac1744c54f89c4df26da6334"
+  },
+  "skills-lock.json": {
+    "mtime": 1796060349.3367212,
+    "seen": 1796063391.8736992,
+    "ast_hash": "4ba912da94d7ee5f7992601c6f252763",
+    "semantic_hash": "4ba912da94d7ee5f7992601c6f252763"
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1796061466.8535206,
+    "seen": 1796063391.8737001,
+    "ast_hash": "f9b44dc43177ad4c1034115935eb6020",
+    "semantic_hash": "f9b44dc43177ad4c1034115935eb6020"
+  },
+  "docs/TECHNICAL_RESEARCH.md": {
+    "mtime": 1796061361.712796,
+    "seen": 1796063391.8737001,
+    "ast_hash": "2685ece1a19aa2d651e0bd9fc37ec150",
+    "semantic_hash": "2685ece1a19aa2d651e0bd9fc37ec150"
+  }
+}
