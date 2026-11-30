@@ -107,7 +107,7 @@ fun ControllerScreen(
                     engine.updateViewport(sz.width.toFloat(), sz.height.toFloat(), currentProfileState.value)
                 }
             }
-            .pointerInput(profile.id, profile.buttonScale, profile.joystickScale, profile.handedness, profile.zoneOffsets) {
+            .pointerInput(profile.id, profile.alignment, profile.buttonScale, profile.joystickScale, profile.handedness, profile.zoneOffsets) {
                 engine.updateViewport(size.width.toFloat(), size.height.toFloat(), currentProfileState.value)
                 if (!editModeState.value) {
                     awaitPointerEventScope {

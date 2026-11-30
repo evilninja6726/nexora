@@ -67,6 +67,12 @@ enum class HandednessLayout {
 }
 
 @Serializable
+enum class ControllerAlignment {
+    SYMMETRICAL_PS,
+    ASYMMETRICAL_XBOX,
+}
+
+@Serializable
 data class JoystickConfig(
     val deadZone: Float = 0.12f,
     val sensitivity: Float = 1.0f,
@@ -110,6 +116,7 @@ data class ControllerProfile(
     val joystickScale: Float = 1.0f,
     val controlOpacity: Float = 0.90f,
     val hapticsEnabled: Boolean = true,
+    val alignment: ControllerAlignment = ControllerAlignment.SYMMETRICAL_PS,
     val handedness: HandednessLayout = HandednessLayout.RIGHT_HANDED,
     val leftStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
     val rightStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
@@ -186,6 +193,23 @@ data class ControllerProfile(
                     "SELECT" to "TAB",
                     "HOME" to "M",
                 ),
+            ),
+            ControllerProfile(
+                id = "gta-openworld",
+                name = "GTA / Open World",
+                gameTitle = "GTA & Action Games",
+                preferXInput = true,
+                leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.10f, responseCurve = ResponseCurve.S_CURVE),
+                rightStickConfig = JoystickConfig(deadZone = 0.08f, sensitivity = 1.15f, responseCurve = ResponseCurve.PRECISION),
+            ),
+            ControllerProfile(
+                id = "racing-pro",
+                name = "Racing Pro",
+                gameTitle = "Forza / NFS / Racing",
+                preferXInput = true,
+                joystickScale = 1.15f,
+                leftStickConfig = JoystickConfig(deadZone = 0.05f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
+                rightStickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
             ),
         )
     }

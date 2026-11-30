@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.nexora.controller.domain.model.ControllerAlignment
 import com.nexora.controller.domain.model.ControllerProfile
 import com.nexora.controller.domain.model.HandednessLayout
 import com.nexora.controller.domain.model.JoystickConfig
@@ -193,6 +194,26 @@ private fun LayoutAndProfilesTab(
                 range = 0.25f..1.00f,
                 onChange = { v -> onUpdateProfile { it.copy(controlOpacity = v) } },
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Controller Alignment", color = NexoraPalette.TextPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = active.alignment == ControllerAlignment.SYMMETRICAL_PS,
+                        onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.SYMMETRICAL_PS) } },
+                        label = { Text("Symmetrical (PS)") },
+                    )
+                    FilterChip(
+                        selected = active.alignment == ControllerAlignment.ASYMMETRICAL_XBOX,
+                        onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.ASYMMETRICAL_XBOX) } },
+                        label = { Text("Asymmetrical (Xbox)") },
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

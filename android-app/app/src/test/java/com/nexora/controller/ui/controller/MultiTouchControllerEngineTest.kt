@@ -55,6 +55,14 @@ class MultiTouchControllerEngineTest {
     }
 
     @Test
+    fun `default PlayStation Symmetrical layout aligns both analog sticks evenly along bottom`() {
+        val sym = ControllerLayoutMetrics.compute(2400f, 1080f, ControllerProfile(id = "ps", name = "PS"))
+        assertEquals(sym.leftStickCenter.y, sym.rightStickCenter.y, 0.01f)
+        assertEquals(sym.dpadCenter.y, sym.abxyCenter.y, 0.01f)
+        assertTrue("Sticks sit below D-Pad and ABXY in Option 2 Symmetrical layout", sym.leftStickCenter.y > sym.dpadCenter.y)
+    }
+
+    @Test
     fun `left handed layout mirrors movement and action sides cleanly`() {
         val rightHanded = ControllerLayoutMetrics.compute(2400f, 1080f, ControllerProfile(id = "rh", name = "RH", handedness = HandednessLayout.RIGHT_HANDED))
         val leftHanded = ControllerLayoutMetrics.compute(2400f, 1080f, ControllerProfile(id = "lh", name = "LH", handedness = HandednessLayout.LEFT_HANDED))
