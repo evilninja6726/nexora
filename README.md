@@ -12,8 +12,8 @@ No cables, no accounts, no subscriptions, and no complicated setup.
 
 Download both apps directly from the latest release:
 
-- **For Android Phone**: [**Download `NEXORA-Controller-v1.0.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.0.0.apk) *(Android 8.0 or newer)*
-- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.0.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.0.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
+- **For Android Phone**: [**Download `NEXORA-Controller-v1.1.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.1.0.apk) *(Android 8.0 or newer)*
+- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.1.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.1.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
 - Or view all downloads on the [**Releases Page**](https://github.com/evilninja6726/nexora/releases/latest).
 
 ---
