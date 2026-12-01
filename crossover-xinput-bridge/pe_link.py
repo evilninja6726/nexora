@@ -106,6 +106,7 @@ def build_pe64(
     imports: dict[str, list[str]],
     exports: list[tuple[str | None, int, str]] | None = None,
     dll_name: str = "xinput1_3.dll",
+    subsystem: int = 3,
 ):
     sections, symbols = parse_coff(coff_bytes)
     image_base = 0x180000000 if is_dll else 0x140000000
@@ -138,6 +139,14 @@ def build_pe64(
             off = len(rdata_buf)
             rdata_buf.extend(sec["content"])
             sec_Placement[i + 1] = ("rdata", off)
+
+    # Allocate any COFF COMMON symbols (sec == 0, value > 0) in data_buf
+    common_sym_offsets = {}
+    for idx_sym, sym in enumerate(symbols):
+        if sym and sym["sec"] == 0 and sym["value"] > 0 and sym["name"] not in {s for syms in imports.values() for s in syms}:
+            data_buf.extend(b"\x00" * (align_up(len(data_buf), 16) - len(data_buf)))
+            common_sym_offsets[idx_sym] = len(data_buf)
+            data_buf.extend(b"\x00" * sym["value"])
 
     # Check if any direct imported calls need jump thunks in .text (FF 25 rel32 -> __imp_sym)
     all_import_syms = {sym: dll for dll, syms in imports.items() for sym in syms}
@@ -253,6 +262,8 @@ def build_pe64(
             if sym["sec"] > 0:
                 tb, toff = sec_Placement[sym["sec"]]
                 sym_rva = bucket_rva(tb) + toff + sym["value"]
+            elif r_sym_idx in common_sym_offsets:
+                sym_rva = data_rva + common_sym_offsets[r_sym_idx]
             else:
                 sym_rva = resolve_sym_rva(sym["name"])
 
@@ -403,7 +414,7 @@ def build_pe64(
         size_of_image,
         size_of_headers,
         0,
-        3,  # SUBSYSTEM_WINDOWS_CUI (ignored for DLLs, prints stdout for probe EXE)
+        subsystem,
         0x0160,  # HIGH_ENTROPY_VA | DYNAMIC_BASE | NX_COMPAT
         0x100000,
         0x1000,

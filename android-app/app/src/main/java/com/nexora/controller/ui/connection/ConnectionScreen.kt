@@ -157,7 +157,7 @@ fun ConnectionScreen(
                                 color = NexoraPalette.TextPrimary,
                             )
                             Text(
-                                text = "Wireless Controller for Your Mac",
+                                text = "Wireless Controller for Mac & Windows",
                                 fontSize = 12.sp,
                                 color = NexoraPalette.CyberCyan,
                             )
@@ -189,7 +189,7 @@ fun ConnectionScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "Your Macs on Wi-Fi",
+                                    text = "Your Computers on Wi-Fi",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = NexoraPalette.TextPrimary,
                                 )
@@ -211,7 +211,7 @@ fun ConnectionScreen(
                                     .padding(14.dp),
                             ) {
                                 Text(
-                                    text = "Looking for your Mac... Open NEXORA Companion on your MacBook while connected to the same Wi-Fi, or enter your Mac's Wi-Fi address on the right.",
+                                    text = "Looking for your Mac or Windows PC... Open NEXORA Companion on your computer while connected to the same Wi-Fi, or enter its Wi-Fi address on the right.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = NexoraPalette.TextSecondary,
                                 )
@@ -328,7 +328,7 @@ fun ConnectionScreen(
                         OutlinedTextField(
                             value = uiState.pinInput,
                             onValueChange = onPinChange,
-                            label = { Text("6-Digit PIN (shown on your Mac)") },
+                            label = { Text("6-Digit PIN (shown on Mac or PC)") },
                             placeholder = { Text("Only needed the first time") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -341,7 +341,7 @@ fun ConnectionScreen(
                         OutlinedTextField(
                             value = uiState.manualHost,
                             onValueChange = onManualHostChange,
-                            label = { Text("Mac Wi-Fi Address (if not listed)") },
+                            label = { Text("Computer Wi-Fi Address (if not listed)") },
                             placeholder = { Text("Example: 192.168.1.20") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -360,7 +360,7 @@ fun ConnectionScreen(
                             )
                         } else if (uiState.connectionPhase is ConnectionPhase.Reconnecting) {
                             Text(
-                                text = "Reconnecting to your Mac...",
+                                text = "Reconnecting...",
                                 color = NexoraPalette.SolarAmber,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -384,7 +384,7 @@ fun ConnectionScreen(
                             Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (uiState.connectionPhase is ConnectionPhase.Connecting) "Connecting..." else "Connect to Mac",
+                                text = if (uiState.connectionPhase is ConnectionPhase.Connecting) "Connecting..." else "Connect",
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -441,7 +441,7 @@ private fun DiscoveredHostRow(
             Column {
                 Text(text = host.hostName, color = NexoraPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(
-                    text = if (isPaired) "Saved Mac • Tap to connect" else "Tap to connect (${host.address})",
+                    text = if (isPaired) "Saved • Tap to connect" else "Tap to connect (${host.address})",
                     color = NexoraPalette.TextSecondary,
                     fontSize = 12.sp,
                 )

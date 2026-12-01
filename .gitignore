@@ -7,5 +7,7 @@ local.properties
 macos-companion/.build/
 macos-companion/dist/*.dSYM
 dist/
+windows-companion/.build/
+windows-companion/out/
 crossover-xinput-bridge/out/*.obj
 !crossover-xinput-bridge/out/*.dll
