@@ -106,13 +106,14 @@ fun CustomizationDialog(
     activeProfile: ControllerProfile,
     onSelectProfile: (String) -> Unit,
     onUpdateProfile: ((ControllerProfile) -> ControllerProfile) -> Unit,
-    onCreateProfile: (String, String) -> Unit,
+    onCreateProfile: (String, String, String?) -> Unit,
     onDeleteProfile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var newProfileName by remember { mutableStateOf("") }
     var newGameName by remember { mutableStateOf("") }
+    var copySourceId by remember(activeProfile.id) { mutableStateOf(activeProfile.id) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -172,12 +173,14 @@ fun CustomizationDialog(
                                 active = activeProfile,
                                 newName = newProfileName,
                                 newGame = newGameName,
+                                copySourceId = copySourceId,
                                 onNewName = { newProfileName = it },
                                 onNewGame = { newGameName = it },
+                                onSelectCopySource = { copySourceId = it },
                                 onSelectProfile = onSelectProfile,
                                 onUpdateProfile = onUpdateProfile,
                                 onCreateProfile = {
-                                    onCreateProfile(newProfileName, newGameName)
+                                    onCreateProfile(newProfileName, newGameName, copySourceId)
                                     newProfileName = ""
                                     newGameName = ""
                                 },
@@ -199,8 +202,10 @@ private fun LayoutAndProfilesTab(
     active: ControllerProfile,
     newName: String,
     newGame: String,
+    copySourceId: String,
     onNewName: (String) -> Unit,
     onNewGame: (String) -> Unit,
+    onSelectCopySource: (String) -> Unit,
     onSelectProfile: (String) -> Unit,
     onUpdateProfile: ((ControllerProfile) -> ControllerProfile) -> Unit,
     onCreateProfile: () -> Unit,
@@ -351,7 +356,44 @@ private fun LayoutAndProfilesTab(
             }
 
             Spacer(Modifier.height(4.dp))
-            Text("Save a New Layout", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
+            Text("Create a New Layout", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
+
+            val selectedSource = profiles.firstOrNull { it.id == copySourceId } ?: active
+            var sourceDropdownOpen by remember { mutableStateOf(false) }
+            Surface(
+                color = NexoraPalette.CardSurface,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, NexoraPalette.BorderSubtle),
+                modifier = Modifier.fillMaxWidth().clickable { sourceDropdownOpen = true },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Copy From Layout", fontSize = 12.sp, color = NexoraPalette.TextSecondary)
+                    Box {
+                        Text(
+                            text = "${selectedSource.name} (${selectedSource.gameTitle}) ▾",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NexoraPalette.CyberCyan,
+                        )
+                        DropdownMenu(expanded = sourceDropdownOpen, onDismissRequest = { sourceDropdownOpen = false }) {
+                            for (candidate in profiles) {
+                                DropdownMenuItem(
+                                    text = { Text("${candidate.name} — ${candidate.gameTitle}") },
+                                    onClick = {
+                                        onSelectCopySource(candidate.id)
+                                        sourceDropdownOpen = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = newName,
@@ -365,14 +407,14 @@ private fun LayoutAndProfilesTab(
                     value = newGame,
                     onValueChange = onNewGame,
                     label = { Text("Note (Optional)") },
-                    placeholder = { Text("My custom setup") },
+                    placeholder = { Text("Copied from ${selectedSource.name}") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCreateProfile, modifier = Modifier.weight(1f)) {
-                    Text("Save Layout")
+                    Text("Create Layout")
                 }
                 if (active.id.startsWith("custom-")) {
                     OutlinedButton(onClick = onDeleteProfile) {

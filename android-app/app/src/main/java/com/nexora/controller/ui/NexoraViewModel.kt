@@ -199,14 +199,15 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
         networkClient.syncProfile(updated)
     }
 
-    fun createNewProfile(name: String, gameTitle: String) {
-        val base = profileStorage.activeProfile.value
+    fun createNewProfile(name: String, gameTitle: String, copyFromProfileId: String? = null) {
+        val base = profileStorage.profiles.value.firstOrNull { it.id == copyFromProfileId }
+            ?: profileStorage.activeProfile.value
         val nextNum = profileStorage.profiles.value.size + 1
         val newId = "custom-${UUID.randomUUID().toString().take(8)}"
         val created = base.copy(
             id = newId,
             name = name.ifBlank { "Layout $nextNum" },
-            gameTitle = gameTitle.ifBlank { "Custom layout" },
+            gameTitle = gameTitle.ifBlank { "Copied from ${base.name}" },
         )
         profileStorage.saveOrUpdateProfile(created, persistImmediately = true)
         profileStorage.selectProfile(newId)

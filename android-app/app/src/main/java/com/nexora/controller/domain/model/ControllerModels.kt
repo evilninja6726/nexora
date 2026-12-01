@@ -167,6 +167,8 @@ data class ControllerProfile(
             "fps-competitive",
             "gta-openworld",
             "racing-pro",
+            "layout-5",
+            "layout-6",
         )
 
         fun defaultKeyMappings(): Map<String, String> = mapOf(
@@ -230,27 +232,6 @@ data class ControllerProfile(
                 alignment = ControllerAlignment.SYMMETRICAL_PS,
                 rightLookMode = RightLookMode.TOUCH_SWIPE,
                 rightStickConfig = JoystickConfig(deadZone = 0.04f, sensitivity = 1.20f, responseCurve = ResponseCurve.LINEAR),
-            ),
-            ControllerProfile(
-                id = "layout-5",
-                name = "Layout 5",
-                gameTitle = "Larger buttons and thumbsticks",
-                preferXInput = true,
-                buttonScale = 1.18f,
-                joystickScale = 1.18f,
-                alignment = ControllerAlignment.SYMMETRICAL_PS,
-                rightLookMode = RightLookMode.JOYSTICK,
-            ),
-            ControllerProfile(
-                id = "layout-6",
-                name = "Layout 6",
-                gameTitle = "Compact controls",
-                preferXInput = true,
-                buttonScale = 0.86f,
-                joystickScale = 0.88f,
-                controlOpacity = 0.78f,
-                alignment = ControllerAlignment.SYMMETRICAL_PS,
-                rightLookMode = RightLookMode.JOYSTICK,
             ),
         )
     }
