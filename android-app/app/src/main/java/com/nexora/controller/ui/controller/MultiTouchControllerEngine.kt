@@ -202,7 +202,7 @@ class MultiTouchControllerEngine {
         }
 
         // 5. Left Analog Joystick
-        if (CircleZone(z.leftStickCenter, z.stickRadius * 1.38f).contains(x, y, slop)) {
+        if (CircleZone(z.leftStickCenter, z.leftStickRadius * 1.38f).contains(x, y, slop)) {
             return PointerAssignment.LeftStick(z.leftStickCenter.x, z.leftStickCenter.y, x, y)
         }
 
@@ -220,7 +220,7 @@ class MultiTouchControllerEngine {
                 )
             }
         } else {
-            if (CircleZone(z.rightStickCenter, z.stickRadius * 1.38f).contains(x, y, slop)) {
+            if (CircleZone(z.rightStickCenter, z.rightStickRadius * 1.38f).contains(x, y, slop)) {
                 return PointerAssignment.RightStick(z.rightStickCenter.x, z.rightStickCenter.y, x, y)
             }
         }
@@ -267,22 +267,22 @@ class MultiTouchControllerEngine {
                 is PointerAssignment.LeftStick -> {
                     val rawDx = assignment.currentX - assignment.originX
                     val rawDy = assignment.currentY - assignment.originY
-                    val vec = StickProcessor.process(rawDx, rawDy, z.stickRadius, profile.leftStickConfig)
+                    val vec = StickProcessor.process(rawDx, rawDy, z.leftStickRadius, profile.leftStickConfig)
                     lx = vec.x
                     ly = vec.y
                     val dist = hypot(rawDx, rawDy)
-                    val clampScale = if (dist > z.stickRadius && dist > 0f) z.stickRadius / dist else 1f
+                    val clampScale = if (dist > z.leftStickRadius && dist > 0f) z.leftStickRadius / dist else 1f
                     leftKnobX = rawDx * clampScale
                     leftKnobY = rawDy * clampScale
                 }
                 is PointerAssignment.RightStick -> {
                     val rawDx = assignment.currentX - assignment.originX
                     val rawDy = assignment.currentY - assignment.originY
-                    val vec = StickProcessor.process(rawDx, rawDy, z.stickRadius, profile.rightStickConfig)
+                    val vec = StickProcessor.process(rawDx, rawDy, z.rightStickRadius, profile.rightStickConfig)
                     rx = vec.x
                     ry = vec.y
                     val dist = hypot(rawDx, rawDy)
-                    val clampScale = if (dist > z.stickRadius && dist > 0f) z.stickRadius / dist else 1f
+                    val clampScale = if (dist > z.rightStickRadius && dist > 0f) z.rightStickRadius / dist else 1f
                     rightKnobX = rawDx * clampScale
                     rightKnobY = rawDy * clampScale
                 }
@@ -347,11 +347,10 @@ class MultiTouchControllerEngine {
 
     private fun computeAbxyMask(x: Float, y: Float, z: ControllerLayoutZones): Int {
         var mask = 0
-        val hitSlop = z.buttonA.radius * 0.36f
-        if (z.buttonA.contains(x, y, hitSlop)) mask = mask or ControllerButtons.A
-        if (z.buttonB.contains(x, y, hitSlop)) mask = mask or ControllerButtons.B
-        if (z.buttonX.contains(x, y, hitSlop)) mask = mask or ControllerButtons.X
-        if (z.buttonY.contains(x, y, hitSlop)) mask = mask or ControllerButtons.Y
+        if (z.buttonA.contains(x, y, z.buttonA.radius * 0.36f)) mask = mask or ControllerButtons.A
+        if (z.buttonB.contains(x, y, z.buttonB.radius * 0.36f)) mask = mask or ControllerButtons.B
+        if (z.buttonX.contains(x, y, z.buttonX.radius * 0.36f)) mask = mask or ControllerButtons.X
+        if (z.buttonY.contains(x, y, z.buttonY.radius * 0.36f)) mask = mask or ControllerButtons.Y
         return mask
     }
 }

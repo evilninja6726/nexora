@@ -215,15 +215,15 @@ private fun LayoutAndProfilesTab(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SliderSetting(
-                title = "Button Size: ${(active.buttonScale * 100).toInt()}%",
+                title = "All Buttons Size: ${(active.buttonScale * 100).toInt()}%",
                 value = active.buttonScale,
-                range = 0.70f..1.50f,
+                range = 0.50f..1.80f,
                 onChange = { v -> onUpdateProfile { it.copy(buttonScale = v) } },
             )
             SliderSetting(
                 title = "Thumbstick Size: ${(active.joystickScale * 100).toInt()}%",
                 value = active.joystickScale,
-                range = 0.70f..1.50f,
+                range = 0.50f..1.80f,
                 onChange = { v -> onUpdateProfile { it.copy(joystickScale = v) } },
             )
             SliderSetting(

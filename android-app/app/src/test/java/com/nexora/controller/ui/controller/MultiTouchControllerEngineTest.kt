@@ -123,6 +123,27 @@ class MultiTouchControllerEngineTest {
     }
 
     @Test
+    fun `individual per control size scaling resizes single button or stick independently`() {
+        val base = ControllerProfile.builtInPresets().first()
+        val zDefault = ControllerLayoutMetrics.compute(2400f, 1080f, base)
+
+        val resized = base.copy(
+            zoneScales = mapOf(
+                ControlZoneId.BUTTON_A to 1.65f,
+                ControlZoneId.LEFT_STICK to 1.40f,
+                ControlZoneId.R2 to 1.50f,
+            )
+        )
+        val zScaled = ControllerLayoutMetrics.compute(2400f, 1080f, resized)
+
+        assertTrue("Button A should be ~1.65x bigger while Button B stays original size", zScaled.buttonA.radius > zDefault.buttonA.radius * 1.5f)
+        assertEquals(zDefault.buttonB.radius, zScaled.buttonB.radius, 0.01f)
+        assertTrue("Left stick grows while Right stick stays original size", zScaled.leftStickRadius > zDefault.leftStickRadius * 1.3f)
+        assertEquals(zDefault.rightStickRadius, zScaled.rightStickRadius, 0.01f)
+        assertTrue("R2 trigger grows independently", zScaled.r2Rect.width > zDefault.r2Rect.width * 1.4f)
+    }
+
+    @Test
     fun `left handed layout mirrors movement and action sides cleanly`() {
         val rightHanded = ControllerLayoutMetrics.compute(2400f, 1080f, ControllerProfile(id = "rh", name = "RH", handedness = HandednessLayout.RIGHT_HANDED))
         val leftHanded = ControllerLayoutMetrics.compute(2400f, 1080f, ControllerProfile(id = "lh", name = "LH", handedness = HandednessLayout.LEFT_HANDED))

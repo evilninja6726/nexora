@@ -12,8 +12,8 @@ No cables, no accounts, no subscriptions, and no complicated setup.
 
 Download both apps directly from the latest release:
 
-- **For Android Phone**: [**Download `NEXORA-Controller-v1.3.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.3.0.apk) *(Android 8.0 or newer)*
-- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.3.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.3.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
+- **For Android Phone**: [**Download `NEXORA-Controller-v1.4.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.4.0.apk) *(Android 8.0 or newer)*
+- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.4.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.4.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
 - Or view all downloads on the [**Releases Page**](https://github.com/evilninja6726/nexora/releases/latest).
 
 ---
@@ -24,14 +24,14 @@ Download both apps directly from the latest release:
 Make sure your **Mac** and your **Android phone** are connected to the same Wi-Fi network.
 
 ### Step 2: Open NEXORA Companion on Your Mac
-1. Unzip **`NEXORA-Companion-macOS-v1.3.0.zip`** and open **NEXORA Companion**.
+1. Unzip **`NEXORA-Companion-macOS-v1.4.0.zip`** and open **NEXORA Companion**.
    - *Tip: If macOS shows a security warning the first time you open it, **Right-click** (or Control-click) **NEXORA Companion** and choose **Open**.*
 2. If macOS asks *"Allow NEXORA Companion to find devices on local networks?"*, click **Allow**.
 3. If you play games through **CrossOver**, find your game in the list and click **Enable Controller** once.
 4. Note the **6-digit PIN** shown on the Mac window.
 
 ### Step 3: Open NEXORA on Your Android Phone
-1. Install **`NEXORA-Controller-v1.3.0.apk`** on your phone and open **NEXORA**.
+1. Install **`NEXORA-Controller-v1.4.0.apk`** on your phone and open **NEXORA**.
 2. Type the **6-digit PIN** from your Mac screen (you only have to enter this once — next time it remembers your Mac automatically).
 3. Tap your Mac's name under **Your Macs on Wi-Fi**.
 

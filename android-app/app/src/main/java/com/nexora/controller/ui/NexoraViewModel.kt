@@ -233,7 +233,27 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /**
-     * Persists dragged button offsets once when the user lifts their finger.
+     * Updates individual control scale (50%..200%) in memory at full frame rate.
+     */
+    fun updateZoneScale(zone: ControlZoneId, scale: Float) {
+        val current = profileStorage.activeProfile.value
+        val clamped = scale.coerceIn(0.50f, 2.00f)
+        val updated = current.copy(zoneScales = current.zoneScales + (zone to clamped))
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = false)
+    }
+
+    /**
+     * Updates global button & thumbstick scale together in memory at full frame rate.
+     */
+    fun updateAllControlsScale(scale: Float) {
+        val current = profileStorage.activeProfile.value
+        val clamped = scale.coerceIn(0.50f, 1.80f)
+        val updated = current.copy(buttonScale = clamped, joystickScale = clamped)
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = false)
+    }
+
+    /**
+     * Persists dragged/resized button changes once when the user finishes adjusting.
      */
     fun commitZoneDrag() {
         profileStorage.persistCurrentState()
@@ -241,7 +261,14 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun resetZoneOffsets() {
-        updateActiveProfile { it.copy(zoneOffsets = emptyMap()) }
+        updateActiveProfile {
+            it.copy(
+                zoneOffsets = emptyMap(),
+                zoneScales = emptyMap(),
+                buttonScale = 1.0f,
+                joystickScale = 1.0f,
+            )
+        }
     }
 
     fun toggleLayoutEditMode() {

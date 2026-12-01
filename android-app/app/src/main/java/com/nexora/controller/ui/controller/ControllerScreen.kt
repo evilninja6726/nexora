@@ -10,20 +10,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +83,8 @@ fun ControllerScreen(
     onToggleLayoutEdit: () -> Unit,
     onResetLayoutOffsets: () -> Unit,
     onNudgeZone: (ControlZoneId, Float, Float) -> Unit,
+    onScaleZone: (ControlZoneId, Float) -> Unit = { _, _ -> },
+    onScaleAllControls: (Float) -> Unit = {},
     onCommitZoneDrag: () -> Unit = {},
     onOpenCustomize: () -> Unit,
     onDisconnectOrHub: () -> Unit,
@@ -83,17 +92,25 @@ fun ControllerScreen(
     val engine = remember { MultiTouchControllerEngine() }
     var viewportWidth by remember { mutableFloatStateOf(0f) }
     var viewportHeight by remember { mutableFloatStateOf(0f) }
-    var activeDraggedZone by remember { mutableStateOf<ControlZoneId?>(null) }
+    var selectedEditZone by remember(profile.id) { mutableStateOf<ControlZoneId?>(null) }
 
     val currentProfileState = rememberUpdatedState(profile)
     val onSnapshotState = rememberUpdatedState(onSnapshotChanged)
     val onNudgeState = rememberUpdatedState(onNudgeZone)
+    val onScaleZoneState = rememberUpdatedState(onScaleZone)
+    val onScaleAllState = rememberUpdatedState(onScaleAllControls)
     val onCommitDragState = rememberUpdatedState(onCommitZoneDrag)
 
     // Always keep hit-test zones synced immediately whenever buttons are dragged or resized (no reconnect needed!)
     SideEffect {
         if (viewportWidth > 0f && viewportHeight > 0f) {
             engine.updateViewport(viewportWidth, viewportHeight, profile)
+        }
+    }
+
+    LaunchedEffect(isLayoutEditMode) {
+        if (!isLayoutEditMode) {
+            selectedEditZone = null
         }
     }
 
@@ -112,7 +129,6 @@ fun ControllerScreen(
         }
     }
 
-    // Guarantee all held inputs release immediately if screen disposes or rotates
     DisposableEffect(Unit) {
         onDispose {
             onSnapshotState.value(engine.releaseAll())
@@ -146,12 +162,9 @@ fun ControllerScreen(
                     engine.updateViewport(viewportWidth, viewportHeight, currentProfileState.value)
                 }
             }
-            // Key ONLY on (isLayoutEditMode, profile.id) so toggling drag mode switches immediately
-            // and dragging buttons NEVER cancels the active touch gesture!
             .pointerInput(isLayoutEditMode, profile.id) {
                 engine.updateViewport(size.width.toFloat(), size.height.toFloat(), currentProfileState.value)
                 if (!isLayoutEditMode) {
-                    activeDraggedZone = null
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Main)
@@ -181,7 +194,7 @@ fun ControllerScreen(
                         }
                     }
                 } else {
-                    // Live smooth drag-to-reposition mode for every individual button & stick
+                    // Live Move & Pinch-to-Resize mode for every individual button & stick
                     engine.releaseAll()
                     awaitEachGesture {
                         val down = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.pressed }
@@ -191,30 +204,52 @@ fun ControllerScreen(
                             size.height.toFloat(),
                             currentProfileState.value,
                         )
-                        val draggedZone = findNearestEditableZone(down.position.x, down.position.y, zones)
-                            ?: return@awaitEachGesture
-                        activeDraggedZone = draggedZone
+                        val tappedZone = findNearestEditableZone(down.position.x, down.position.y, zones)
+                        if (tappedZone != null) {
+                            selectedEditZone = tappedZone
+                        }
+                        val draggedZone = tappedZone ?: selectedEditZone ?: return@awaitEachGesture
                         var prevPos = down.position
+                        var prevPinchSpan: Float? = null
                         down.consume()
 
                         try {
                             while (true) {
                                 val ev = awaitPointerEvent(PointerEventPass.Main)
-                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!ch.pressed) {
-                                    ch.consume()
+                                val pressedPointers = ev.changes.filter { it.pressed }
+                                if (pressedPointers.isEmpty()) {
+                                    ev.changes.forEach { it.consume() }
                                     break
                                 }
-                                val dx = (ch.position.x - prevPos.x) / size.width.coerceAtLeast(1)
-                                val dy = (ch.position.y - prevPos.y) / size.height.coerceAtLeast(1)
-                                prevPos = ch.position
-                                ch.consume()
-                                if (dx != 0f || dy != 0f) {
-                                    onNudgeState.value(draggedZone, dx, dy)
+
+                                if (pressedPointers.size >= 2) {
+                                    // 2-finger pinch to resize the selected button smoothly!
+                                    val p1 = pressedPointers[0].position
+                                    val p2 = pressedPointers[1].position
+                                    val span = hypot(p2.x - p1.x, p2.y - p1.y).coerceAtLeast(10f)
+                                    val lastSpan = prevPinchSpan
+                                    if (lastSpan != null && lastSpan > 10f) {
+                                        val ratio = span / lastSpan
+                                        val curScale = currentProfileState.value.zoneScales[draggedZone] ?: 1.0f
+                                        onScaleZoneState.value(draggedZone, (curScale * ratio).coerceIn(0.50f, 2.00f))
+                                    }
+                                    prevPinchSpan = span
+                                    pressedPointers.forEach { it.consume() }
+                                } else {
+                                    prevPinchSpan = null
+                                    val ch = pressedPointers.firstOrNull { it.id == down.id } ?: break
+                                    if (tappedZone != null) {
+                                        val dx = (ch.position.x - prevPos.x) / size.width.coerceAtLeast(1)
+                                        val dy = (ch.position.y - prevPos.y) / size.height.coerceAtLeast(1)
+                                        prevPos = ch.position
+                                        if (dx != 0f || dy != 0f) {
+                                            onNudgeState.value(tappedZone, dx, dy)
+                                        }
+                                    }
+                                    ch.consume()
                                 }
                             }
                         } finally {
-                            activeDraggedZone = null
                             onCommitDragState.value()
                         }
                     }
@@ -256,12 +291,11 @@ fun ControllerScreen(
                     val st = snap.state
                     val alpha = profile.controlOpacity.coerceIn(0.25f, 1.0f)
 
-                    // Touch-Look (PUBG-style) subtle camera swipe pad when rightLookMode == TOUCH_SWIPE
                     if (zones.isTouchLookMode) {
                         drawTouchLookPad(zones.touchLookRect, snap, alpha, subLabelPaint)
                     }
 
-                    // 1. L2 / R2 Analog Triggers with live fill bar
+                    // 1. L2 / R2 Analog Triggers
                     drawAnalogTrigger(zones.l2Rect, "L2", st.leftTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
                     drawAnalogTrigger(zones.r2Rect, "R2", st.rightTrigger, alpha, NexoraPalette.CyberCyan, labelPaint, subLabelPaint)
 
@@ -269,10 +303,10 @@ fun ControllerScreen(
                     drawShoulderBumper(zones.l1Rect, "L1", st.isButtonPressed(ControllerButtons.L1_LB), alpha, labelPaint)
                     drawShoulderBumper(zones.r1Rect, "R1", st.isButtonPressed(ControllerButtons.R1_RB), alpha, labelPaint)
 
-                    // 3. Left Stick (always shown) & Right Stick (shown only in Joystick mode)
+                    // 3. Left Stick & Right Stick
                     drawAnalogStick(
                         center = zones.leftStickCenter,
-                        radius = zones.stickRadius,
+                        radius = zones.leftStickRadius,
                         knobDx = snap.leftKnobOffsetPxX,
                         knobDy = snap.leftKnobOffsetPxY,
                         deflection = hypot(st.leftStickX, st.leftStickY),
@@ -284,7 +318,7 @@ fun ControllerScreen(
                     if (!zones.isTouchLookMode) {
                         drawAnalogStick(
                             center = zones.rightStickCenter,
-                            radius = zones.stickRadius,
+                            radius = zones.rightStickRadius,
                             knobDx = snap.rightKnobOffsetPxX,
                             knobDy = snap.rightKnobOffsetPxY,
                             deflection = hypot(st.rightStickX, st.rightStickY),
@@ -320,87 +354,182 @@ fun ControllerScreen(
                     drawHomeButton(zones.buttonHome, st.isButtonPressed(ControllerButtons.HOME_GUIDE), alpha)
 
                     if (isLayoutEditMode) {
-                        drawEditBoundsOverlay(zones, activeDraggedZone, dashEffect)
+                        drawEditBoundsOverlay(zones, selectedEditZone, dashEffect)
                     }
                 }
             }
             .testTag("controller_surface"),
     ) {
-        // Minimal Floating Top-Center HUD Bar
-        Surface(
-            color = NexoraPalette.CardSurface.copy(alpha = 0.88f),
-            shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, if (isLayoutEditMode) NexoraPalette.CyberCyan else NexoraPalette.BorderSubtle),
+        // Floating Top-Center HUD + Live Size Bar in Edit Mode
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            Surface(
+                color = NexoraPalette.CardSurface.copy(alpha = 0.90f),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isLayoutEditMode) NexoraPalette.CyberCyan else NexoraPalette.BorderSubtle),
             ) {
-                val (ledColor, statusText) = when (connectionPhase) {
-                    is ConnectionPhase.Connected ->
-                        NexoraPalette.EmeraldReady to "Connected • ${profile.name}"
-                    is ConnectionPhase.Reconnecting ->
-                        NexoraPalette.SolarAmber to "Reconnecting..."
-                    else ->
-                        NexoraPalette.TextMuted to "Preview • ${profile.name}"
-                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    val (ledColor, statusText) = when (connectionPhase) {
+                        is ConnectionPhase.Connected ->
+                            NexoraPalette.EmeraldReady to "Connected • ${profile.name}"
+                        is ConnectionPhase.Reconnecting ->
+                            NexoraPalette.SolarAmber to "Reconnecting..."
+                        else ->
+                            NexoraPalette.TextMuted to "Preview • ${profile.name}"
+                    }
 
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isLayoutEditMode) NexoraPalette.CyberCyan else ledColor))
-                Text(
-                    text = if (isLayoutEditMode) "Drag any button to move it" else statusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isLayoutEditMode) NexoraPalette.CyberCyan else NexoraPalette.TextPrimary,
-                )
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isLayoutEditMode) NexoraPalette.CyberCyan else ledColor))
+                    Text(
+                        text = if (isLayoutEditMode) "Tap or drag any control to move & resize" else statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isLayoutEditMode) NexoraPalette.CyberCyan else NexoraPalette.TextPrimary,
+                    )
 
-                if (isLayoutEditMode) {
-                    Surface(
-                        color = NexoraPalette.EmeraldReady.copy(alpha = 0.24f),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, NexoraPalette.EmeraldReady),
-                        modifier = Modifier.clickable(onClick = onToggleLayoutEdit),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    if (isLayoutEditMode) {
+                        Surface(
+                            color = NexoraPalette.EmeraldReady.copy(alpha = 0.24f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, NexoraPalette.EmeraldReady),
+                            modifier = Modifier.clickable(onClick = onToggleLayoutEdit),
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = "Done Moving", tint = NexoraPalette.EmeraldReady, modifier = Modifier.size(14.dp))
-                            Text("Done", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = "Done", tint = NexoraPalette.EmeraldReady, modifier = Modifier.size(14.dp))
+                                Text("Done", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
                         }
+
+                        HudIconAction(
+                            icon = Icons.Default.RestartAlt,
+                            tint = NexoraPalette.SolarAmber,
+                            contentDesc = "Reset Layout & Sizes",
+                            onClick = {
+                                selectedEditZone = null
+                                onResetLayoutOffsets()
+                            },
+                        )
+                    } else {
+                        HudIconAction(
+                            icon = Icons.Default.OpenWith,
+                            tint = NexoraPalette.TextSecondary,
+                            contentDesc = "Move & Resize Controls",
+                            onClick = onToggleLayoutEdit,
+                        )
                     }
 
                     HudIconAction(
-                        icon = Icons.Default.RestartAlt,
-                        tint = NexoraPalette.SolarAmber,
-                        contentDesc = "Reset Positions",
-                        onClick = onResetLayoutOffsets,
+                        icon = Icons.Default.Tune,
+                        tint = NexoraPalette.VioletGlow,
+                        contentDesc = "Controller Settings",
+                        onClick = onOpenCustomize,
                     )
-                } else {
+
                     HudIconAction(
-                        icon = Icons.Default.OpenWith,
-                        tint = NexoraPalette.TextSecondary,
-                        contentDesc = "Move Buttons",
-                        onClick = onToggleLayoutEdit,
+                        icon = Icons.Default.PowerSettingsNew,
+                        tint = NexoraPalette.CrimsonAlert,
+                        contentDesc = "Disconnect or Exit",
+                        onClick = onDisconnectOrHub,
                     )
                 }
+            }
 
-                HudIconAction(
-                    icon = Icons.Default.Tune,
-                    tint = NexoraPalette.VioletGlow,
-                    contentDesc = "Controller Settings",
-                    onClick = onOpenCustomize,
-                )
+            // Live On-Screen Size Bar when Move & Resize Mode is active!
+            if (isLayoutEditMode) {
+                val targetZone = selectedEditZone
+                val currentScale = if (targetZone != null) {
+                    (profile.zoneScales[targetZone] ?: 1.0f).coerceIn(0.50f, 2.00f)
+                } else {
+                    profile.buttonScale.coerceIn(0.50f, 1.80f)
+                }
+                val minRange = 0.50f
+                val maxRange = if (targetZone != null) 2.00f else 1.80f
+                val titleLabel = targetZone?.friendlyName() ?: "All Controls"
 
-                HudIconAction(
-                    icon = Icons.Default.PowerSettingsNew,
-                    tint = NexoraPalette.CrimsonAlert,
-                    contentDesc = "Disconnect or Exit",
-                    onClick = onDisconnectOrHub,
-                )
+                Surface(
+                    color = NexoraPalette.CardSurface.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, NexoraPalette.EmeraldReady.copy(alpha = 0.65f)),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "$titleLabel Size: ${(currentScale * 100).toInt()}%",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+
+                        HudIconAction(
+                            icon = Icons.Default.Remove,
+                            tint = NexoraPalette.CyberCyan,
+                            contentDesc = "Smaller",
+                            onClick = {
+                                val next = (currentScale - 0.10f).coerceIn(minRange, maxRange)
+                                if (targetZone != null) onScaleZone(targetZone, next) else onScaleAllControls(next)
+                                onCommitZoneDrag()
+                            },
+                        )
+
+                        Slider(
+                            value = currentScale,
+                            onValueChange = { v ->
+                                if (targetZone != null) onScaleZone(targetZone, v) else onScaleAllControls(v)
+                            },
+                            onValueChangeFinished = onCommitZoneDrag,
+                            valueRange = minRange..maxRange,
+                            colors = SliderDefaults.colors(
+                                thumbColor = NexoraPalette.EmeraldReady,
+                                activeTrackColor = NexoraPalette.CyberCyan,
+                            ),
+                            modifier = Modifier
+                                .width(150.dp)
+                                .height(26.dp),
+                        )
+
+                        HudIconAction(
+                            icon = Icons.Default.Add,
+                            tint = NexoraPalette.CyberCyan,
+                            contentDesc = "Bigger",
+                            onClick = {
+                                val next = (currentScale + 0.10f).coerceIn(minRange, maxRange)
+                                if (targetZone != null) onScaleZone(targetZone, next) else onScaleAllControls(next)
+                                onCommitZoneDrag()
+                            },
+                        )
+
+                        if (targetZone != null) {
+                            Surface(
+                                color = NexoraPalette.CardElevated,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, NexoraPalette.BorderSubtle),
+                                modifier = Modifier.clickable { selectedEditZone = null },
+                            ) {
+                                Text(
+                                    text = "All",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = NexoraPalette.CyberCyan,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -415,14 +544,14 @@ private fun HudIconAction(
 ) {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(26.dp)
             .clip(CircleShape)
             .background(NexoraPalette.CardElevated)
             .border(1.dp, tint.copy(alpha = 0.35f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDesc, tint = tint, modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = contentDesc, tint = tint, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -517,12 +646,12 @@ private fun DrawScope.drawAnalogTrigger(
         style = Stroke(width = if (pull > 0.05f) 3.5f else 2f),
     )
 
-    labelPaint.textSize = (rect.height * 0.24f).coerceIn(22f, 34f)
+    labelPaint.textSize = (rect.height * 0.24f).coerceIn(18f, 42f)
     labelPaint.alpha = (alpha * 255).toInt()
     drawContext.canvas.nativeCanvas.drawText(label, rect.centerX, rect.centerY + labelPaint.textSize * 0.12f, labelPaint)
 
     if (pull > 0.02f) {
-        subPaint.textSize = (rect.height * 0.18f).coerceIn(16f, 24f)
+        subPaint.textSize = (rect.height * 0.18f).coerceIn(14f, 26f)
         subPaint.alpha = (alpha * 235).toInt()
         drawContext.canvas.nativeCanvas.drawText("${(pull * 100).toInt()}%", rect.centerX, rect.bottom - 12f, subPaint)
     }
@@ -549,7 +678,7 @@ private fun DrawScope.drawShoulderBumper(
         cornerRadius = cr,
         style = Stroke(width = if (pressed) 3.5f else 2f),
     )
-    labelPaint.textSize = (rect.height * 0.34f).coerceIn(22f, 32f)
+    labelPaint.textSize = (rect.height * 0.34f).coerceIn(18f, 40f)
     labelPaint.alpha = (alpha * 255).toInt()
     drawContext.canvas.nativeCanvas.drawText(label, rect.centerX, rect.centerY + labelPaint.textSize * 0.34f, labelPaint)
 }
@@ -617,7 +746,7 @@ private fun DrawScope.drawAnalogStick(
         style = Stroke(width = 1.5f),
     )
 
-    subLabelPaint.textSize = (capRadius * 0.38f).coerceIn(18f, 28f)
+    subLabelPaint.textSize = (capRadius * 0.38f).coerceIn(14f, 34f)
     subLabelPaint.alpha = (alpha * 210).toInt()
     drawContext.canvas.nativeCanvas.drawText(label, knobCenter.x, knobCenter.y + subLabelPaint.textSize * 0.35f, subLabelPaint)
 }
@@ -703,7 +832,7 @@ private fun DrawScope.drawActionButton(
         style = Stroke(width = if (pressed) 4.2f else 2.6f),
     )
 
-    paint.textSize = (zone.radius * 0.78f).coerceIn(20f, 44f)
+    paint.textSize = (zone.radius * 0.78f).coerceIn(16f, 56f)
     paint.alpha = (alpha * 255).toInt()
     drawContext.canvas.nativeCanvas.drawText(label, c.x, c.y + paint.textSize * 0.35f, paint)
 }
@@ -729,7 +858,7 @@ private fun DrawScope.drawPillButton(
         cornerRadius = cr,
         style = Stroke(width = 2f),
     )
-    paint.textSize = (rect.height * 0.36f).coerceIn(15f, 24f)
+    paint.textSize = (rect.height * 0.36f).coerceIn(13f, 30f)
     paint.alpha = (alpha * 235).toInt()
     drawContext.canvas.nativeCanvas.drawText(label, rect.centerX, rect.centerY + paint.textSize * 0.35f, paint)
 }
@@ -767,8 +896,8 @@ private fun DrawScope.drawEditBoundsOverlay(
     dash: PathEffect,
 ) {
     val normalStroke = Stroke(width = 2.4f, pathEffect = dash)
-    val activeStroke = Stroke(width = 4.2f)
-    val normalCol = NexoraPalette.CyberCyan.copy(alpha = 0.75f)
+    val activeStroke = Stroke(width = 4.4f)
+    val normalCol = NexoraPalette.CyberCyan.copy(alpha = 0.72f)
     val activeCol = NexoraPalette.EmeraldReady
 
     fun drawZoneCircle(id: ControlZoneId, center: Vec2, radius: Float) {
@@ -808,9 +937,9 @@ private fun DrawScope.drawEditBoundsOverlay(
     drawZoneCircle(ControlZoneId.L3, zones.buttonL3.center, zones.buttonL3.radius * 1.25f)
     drawZoneCircle(ControlZoneId.R3, zones.buttonR3.center, zones.buttonR3.radius * 1.25f)
     drawZoneCircle(ControlZoneId.DPAD, zones.dpadCenter, zones.dpadRadius * 1.15f)
-    drawZoneCircle(ControlZoneId.LEFT_STICK, zones.leftStickCenter, zones.stickRadius * 1.1f)
+    drawZoneCircle(ControlZoneId.LEFT_STICK, zones.leftStickCenter, zones.leftStickRadius * 1.1f)
     if (!zones.isTouchLookMode) {
-        drawZoneCircle(ControlZoneId.RIGHT_STICK, zones.rightStickCenter, zones.stickRadius * 1.1f)
+        drawZoneCircle(ControlZoneId.RIGHT_STICK, zones.rightStickCenter, zones.rightStickRadius * 1.1f)
     }
 }
 
@@ -832,9 +961,9 @@ internal fun findNearestEditableZone(x: Float, y: Float, z: ControllerLayoutZone
         add(Candidate(ControlZoneId.L2, z.l2Rect.centerX, z.l2Rect.centerY, maxOf(z.l2Rect.width, z.l2Rect.height) * 0.68f))
         add(Candidate(ControlZoneId.R2, z.r2Rect.centerX, z.r2Rect.centerY, maxOf(z.r2Rect.width, z.r2Rect.height) * 0.68f))
         add(Candidate(ControlZoneId.DPAD, z.dpadCenter.x, z.dpadCenter.y, z.dpadRadius * 1.28f))
-        add(Candidate(ControlZoneId.LEFT_STICK, z.leftStickCenter.x, z.leftStickCenter.y, z.stickRadius * 1.25f))
+        add(Candidate(ControlZoneId.LEFT_STICK, z.leftStickCenter.x, z.leftStickCenter.y, z.leftStickRadius * 1.25f))
         if (!z.isTouchLookMode) {
-            add(Candidate(ControlZoneId.RIGHT_STICK, z.rightStickCenter.x, z.rightStickCenter.y, z.stickRadius * 1.25f))
+            add(Candidate(ControlZoneId.RIGHT_STICK, z.rightStickCenter.x, z.rightStickCenter.y, z.rightStickRadius * 1.25f))
         }
     }
 

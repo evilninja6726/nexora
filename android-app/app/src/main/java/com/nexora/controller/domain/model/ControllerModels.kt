@@ -105,6 +105,28 @@ enum class ControlZoneId {
     BUTTON_SELECT,
     BUTTON_HOME,
     BUTTON_START,
+    ;
+
+    fun friendlyName(): String = when (this) {
+        LEFT_STICK -> "Left Stick"
+        RIGHT_STICK -> "Right Stick"
+        DPAD -> "D-Pad"
+        ABXY_CLUSTER -> "Action Buttons"
+        BUTTON_A -> "A Button"
+        BUTTON_B -> "B Button"
+        BUTTON_X -> "X Button"
+        BUTTON_Y -> "Y Button"
+        L1 -> "L1 Button"
+        R1 -> "R1 Button"
+        L2 -> "L2 Trigger"
+        R2 -> "R2 Trigger"
+        L3 -> "L3 Button"
+        R3 -> "R3 Button"
+        CENTER_BAR -> "Center Buttons"
+        BUTTON_SELECT -> "Select Button"
+        BUTTON_HOME -> "Home Button"
+        BUTTON_START -> "Start Button"
+    }
 }
 
 @Serializable
@@ -135,6 +157,7 @@ data class ControllerProfile(
     val leftStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
     val rightStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
     val zoneOffsets: Map<ControlZoneId, NormalizedOffset> = emptyMap(),
+    val zoneScales: Map<ControlZoneId, Float> = emptyMap(),
     val customKeyMappings: Map<String, String> = defaultKeyMappings(),
 ) {
     companion object {
