@@ -3,6 +3,7 @@ package com.nexora.controller.ui.controller
 import com.nexora.controller.domain.model.ControllerButtons
 import com.nexora.controller.domain.model.ControllerProfile
 import com.nexora.controller.domain.model.ControllerState
+import com.nexora.controller.domain.model.RightLookMode
 import com.nexora.controller.domain.processor.StickProcessor
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -19,6 +20,7 @@ data class TouchPoint(
     val x: Float,
     val y: Float,
     val phase: TouchPhase,
+    val timestampMs: Long = System.currentTimeMillis(),
 )
 
 data class ControllerVisualSnapshot(
@@ -27,11 +29,27 @@ data class ControllerVisualSnapshot(
     val leftKnobOffsetPxY: Float = 0f,
     val rightKnobOffsetPxX: Float = 0f,
     val rightKnobOffsetPxY: Float = 0f,
+    val touchLookActive: Boolean = false,
+    val touchLookOriginX: Float = 0f,
+    val touchLookOriginY: Float = 0f,
+    val touchLookCurrentX: Float = 0f,
+    val touchLookCurrentY: Float = 0f,
 )
 
 private sealed interface PointerAssignment {
     data class LeftStick(val originX: Float, val originY: Float, var currentX: Float, var currentY: Float) : PointerAssignment
     data class RightStick(val originX: Float, val originY: Float, var currentX: Float, var currentY: Float) : PointerAssignment
+    data class TouchLookSwipe(
+        val originX: Float,
+        val originY: Float,
+        var prevX: Float,
+        var prevY: Float,
+        var currentX: Float,
+        var currentY: Float,
+        var velX: Float = 0f,
+        var velY: Float = 0f,
+        var lastMoveMs: Long,
+    ) : PointerAssignment
     data class LeftTrigger(var currentY: Float) : PointerAssignment
     data class RightTrigger(var currentY: Float) : PointerAssignment
     data class DPad(var currentX: Float, var currentY: Float) : PointerAssignment
@@ -40,26 +58,52 @@ private sealed interface PointerAssignment {
 }
 
 /**
- * Lock-free-style per-frame multi-pointer gamepad engine supporting simultaneous
- * dual 360-degree analog joysticks, analog triggers, 8-way D-pad sliding, and chorded buttons.
+ * Per-frame multi-pointer gamepad engine supporting simultaneous dual 360-degree analog joysticks,
+ * PUBG-style touch-screen camera swiping, analog triggers, 8-way D-pad sliding, and chorded buttons.
  */
 class MultiTouchControllerEngine {
     private var profile: ControllerProfile = ControllerProfile.builtInPresets().first()
     private var zones: ControllerLayoutZones = ControllerLayoutMetrics.compute(1920f, 1080f, profile)
     private val activePointers = LinkedHashMap<Long, PointerAssignment>()
 
+    @Synchronized
     fun updateViewport(widthPx: Float, heightPx: Float, profile: ControllerProfile) {
         this.profile = profile
         this.zones = ControllerLayoutMetrics.compute(widthPx, heightPx, profile)
     }
 
+    @Synchronized
     fun currentZones(): ControllerLayoutZones = zones
 
+    @Synchronized
+    fun hasActiveTouchLook(): Boolean =
+        activePointers.values.any { it is PointerAssignment.TouchLookSwipe }
+
+    @Synchronized
+    fun tickTouchLookDecay(nowMs: Long = System.currentTimeMillis()): ControllerVisualSnapshot? {
+        var changed = false
+        for (assignment in activePointers.values) {
+            if (assignment is PointerAssignment.TouchLookSwipe) {
+                if ((assignment.velX != 0f || assignment.velY != 0f) && (nowMs - assignment.lastMoveMs) > 26L) {
+                    assignment.velX *= 0.32f
+                    assignment.velY *= 0.32f
+                    if (hypot(assignment.velX, assignment.velY) < 0.02f) {
+                        assignment.velX = 0f
+                        assignment.velY = 0f
+                    }
+                    changed = true
+                }
+            }
+        }
+        return if (changed) synthesizeSnapshot() else null
+    }
+
+    @Synchronized
     fun onTouchEvents(points: List<TouchPoint>): ControllerVisualSnapshot {
         for (pt in points) {
             when (pt.phase) {
                 TouchPhase.DOWN -> {
-                    val assigned = hitTestZone(pt.x, pt.y)
+                    val assigned = hitTestZone(pt.x, pt.y, pt.timestampMs)
                     if (assigned != null) {
                         activePointers[pt.pointerId] = assigned
                     }
@@ -73,6 +117,35 @@ class MultiTouchControllerEngine {
                         is PointerAssignment.RightStick -> {
                             existing.currentX = pt.x
                             existing.currentY = pt.y
+                        }
+                        is PointerAssignment.TouchLookSwipe -> {
+                            val dx = pt.x - existing.prevX
+                            val dy = pt.y - existing.prevY
+                            existing.prevX = pt.x
+                            existing.prevY = pt.y
+                            existing.currentX = pt.x
+                            existing.currentY = pt.y
+
+                            val rawDt = pt.timestampMs - existing.lastMoveMs
+                            val dtMs = if (rawDt <= 1L) 14f else rawDt.coerceIn(5L, 50L).toFloat()
+                            existing.lastMoveMs = pt.timestampMs
+
+                            val refSpeedPxPerMs = (zones.stickRadius * 0.014f).coerceAtLeast(0.65f)
+                            val sens = profile.rightStickConfig.sensitivity.coerceIn(0.35f, 2.5f)
+                            var instVx = (dx / dtMs) / refSpeedPxPerMs * sens
+                            var instVy = (-dy / dtMs) / refSpeedPxPerMs * sens
+
+                            val mag = hypot(instVx, instVy)
+                            if (mag > 1f) {
+                                instVx /= mag
+                                instVy /= mag
+                            } else if (mag < 0.012f) {
+                                instVx = 0f
+                                instVy = 0f
+                            }
+
+                            existing.velX = (existing.velX * 0.28f + instVx * 0.72f).coerceIn(-1f, 1f)
+                            existing.velY = (existing.velY * 0.28f + instVy * 0.72f).coerceIn(-1f, 1f)
                         }
                         is PointerAssignment.LeftTrigger -> existing.currentY = pt.y
                         is PointerAssignment.RightTrigger -> existing.currentY = pt.y
@@ -95,12 +168,13 @@ class MultiTouchControllerEngine {
         return synthesizeSnapshot()
     }
 
+    @Synchronized
     fun releaseAll(): ControllerVisualSnapshot {
         activePointers.clear()
         return ControllerVisualSnapshot()
     }
 
-    private fun hitTestZone(x: Float, y: Float): PointerAssignment? {
+    private fun hitTestZone(x: Float, y: Float, timestampMs: Long): PointerAssignment? {
         val z = zones
         val slop = 14f
 
@@ -117,9 +191,8 @@ class MultiTouchControllerEngine {
         if (z.buttonSelect.contains(x, y, slop)) return PointerAssignment.DirectButton(ControllerButtons.SELECT_BACK)
         if (z.buttonStart.contains(x, y, slop)) return PointerAssignment.DirectButton(ControllerButtons.START)
 
-        // 3. Action Buttons (A, B, X, Y) — supports individual multi-finger touches and thumb-roll
-        val abxyOuter = CircleZone(z.abxyCenter, z.buttonA.radius * 3.15f)
-        if (abxyOuter.contains(x, y, slop)) {
+        // 3. Action Buttons (A, B, X, Y) — checks each button directly so individual button dragging works seamlessly!
+        if (computeAbxyMask(x, y, z) != 0) {
             return PointerAssignment.ActionCluster(x, y)
         }
 
@@ -128,12 +201,28 @@ class MultiTouchControllerEngine {
             return PointerAssignment.DPad(x, y)
         }
 
-        // 5. Left & Right Analog Joysticks (generous capture halo around ring)
+        // 5. Left Analog Joystick
         if (CircleZone(z.leftStickCenter, z.stickRadius * 1.38f).contains(x, y, slop)) {
             return PointerAssignment.LeftStick(z.leftStickCenter.x, z.leftStickCenter.y, x, y)
         }
-        if (CircleZone(z.rightStickCenter, z.stickRadius * 1.38f).contains(x, y, slop)) {
-            return PointerAssignment.RightStick(z.rightStickCenter.x, z.rightStickCenter.y, x, y)
+
+        // 6. Right Camera Input: either traditional Right Joystick OR PUBG-style Touch-Screen Swipe
+        if (profile.rightLookMode == RightLookMode.TOUCH_SWIPE) {
+            if (z.touchLookRect.contains(x, y, slop = 24f)) {
+                return PointerAssignment.TouchLookSwipe(
+                    originX = x,
+                    originY = y,
+                    prevX = x,
+                    prevY = y,
+                    currentX = x,
+                    currentY = y,
+                    lastMoveMs = timestampMs,
+                )
+            }
+        } else {
+            if (CircleZone(z.rightStickCenter, z.stickRadius * 1.38f).contains(x, y, slop)) {
+                return PointerAssignment.RightStick(z.rightStickCenter.x, z.rightStickCenter.y, x, y)
+            }
         }
 
         return null
@@ -152,6 +241,11 @@ class MultiTouchControllerEngine {
         var leftKnobY = 0f
         var rightKnobX = 0f
         var rightKnobY = 0f
+        var touchLookActive = false
+        var touchOriginX = 0f
+        var touchOriginY = 0f
+        var touchCurrX = 0f
+        var touchCurrY = 0f
 
         for (assignment in activePointers.values) {
             when (assignment) {
@@ -192,6 +286,15 @@ class MultiTouchControllerEngine {
                     rightKnobX = rawDx * clampScale
                     rightKnobY = rawDy * clampScale
                 }
+                is PointerAssignment.TouchLookSwipe -> {
+                    rx = assignment.velX.coerceIn(-1f, 1f)
+                    ry = assignment.velY.coerceIn(-1f, 1f)
+                    touchLookActive = true
+                    touchOriginX = assignment.originX
+                    touchOriginY = assignment.originY
+                    touchCurrX = assignment.currentX
+                    touchCurrY = assignment.currentY
+                }
             }
         }
 
@@ -209,13 +312,17 @@ class MultiTouchControllerEngine {
             leftKnobOffsetPxY = leftKnobY,
             rightKnobOffsetPxX = rightKnobX,
             rightKnobOffsetPxY = rightKnobY,
+            touchLookActive = touchLookActive,
+            touchLookOriginX = touchOriginX,
+            touchLookOriginY = touchOriginY,
+            touchLookCurrentX = touchCurrX,
+            touchLookCurrentY = touchCurrY,
         )
     }
 
     private fun computeTriggerPull(touchY: Float, rect: RectZone): Float {
         if (rect.height <= 1f) return 1f
         val normalized = ((touchY - rect.top) / rect.height).coerceIn(0f, 1.25f)
-        // Quick tap near top still engages at least 0.35f, pulling down scales smoothly to 1.0f
         return (0.25f + normalized * 0.85f).coerceIn(0.25f, 1.0f)
     }
 
@@ -226,7 +333,6 @@ class MultiTouchControllerEngine {
         if (dist < radius * 0.16f) return 0
 
         val angleDeg = (Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())) + 360.0) % 360.0
-        // 8-way sector mapping (45 deg per sector, 0 deg = Right, 90 deg = Down, 180 = Left, 270 = Up)
         return when {
             angleDeg >= 337.5 || angleDeg < 22.5 -> ControllerButtons.DPAD_RIGHT
             angleDeg < 67.5 -> ControllerButtons.DPAD_RIGHT or ControllerButtons.DPAD_DOWN
@@ -241,7 +347,6 @@ class MultiTouchControllerEngine {
 
     private fun computeAbxyMask(x: Float, y: Float, z: ControllerLayoutZones): Int {
         var mask = 0
-        // Slightly generous hit slop allows natural thumb-chord pressing (e.g. A+X jump+use!)
         val hitSlop = z.buttonA.radius * 0.36f
         if (z.buttonA.contains(x, y, hitSlop)) mask = mask or ControllerButtons.A
         if (z.buttonB.contains(x, y, hitSlop)) mask = mask or ControllerButtons.B

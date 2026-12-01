@@ -12,8 +12,8 @@ No cables, no accounts, no subscriptions, and no complicated setup.
 
 Download both apps directly from the latest release:
 
-- **For Android Phone**: [**Download `NEXORA-Controller-v1.2.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.2.0.apk) *(Android 8.0 or newer)*
-- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.2.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.2.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
+- **For Android Phone**: [**Download `NEXORA-Controller-v1.3.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.3.0.apk) *(Android 8.0 or newer)*
+- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.3.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.3.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
 - Or view all downloads on the [**Releases Page**](https://github.com/evilninja6726/nexora/releases/latest).
 
 ---
@@ -24,14 +24,14 @@ Download both apps directly from the latest release:
 Make sure your **Mac** and your **Android phone** are connected to the same Wi-Fi network.
 
 ### Step 2: Open NEXORA Companion on Your Mac
-1. Unzip **`NEXORA-Companion-macOS-v1.2.0.zip`** and open **NEXORA Companion**.
+1. Unzip **`NEXORA-Companion-macOS-v1.3.0.zip`** and open **NEXORA Companion**.
    - *Tip: If macOS shows a security warning the first time you open it, **Right-click** (or Control-click) **NEXORA Companion** and choose **Open**.*
 2. If macOS asks *"Allow NEXORA Companion to find devices on local networks?"*, click **Allow**.
 3. If you play games through **CrossOver**, find your game in the list and click **Enable Controller** once.
 4. Note the **6-digit PIN** shown on the Mac window.
 
 ### Step 3: Open NEXORA on Your Android Phone
-1. Install **`NEXORA-Controller-v1.2.0.apk`** on your phone and open **NEXORA**.
+1. Install **`NEXORA-Controller-v1.3.0.apk`** on your phone and open **NEXORA**.
 2. Type the **6-digit PIN** from your Mac screen (you only have to enter this once — next time it remembers your Mac automatically).
 3. Tap your Mac's name under **Your Macs on Wi-Fi**.
 
@@ -42,16 +42,16 @@ Start your game in **CrossOver** (or click **Play Game** right inside the Mac ap
 
 ## Features
 
-- **Complete Console Layout**: PlayStation-style or Xbox-style thumbsticks, `A / B / X / Y` buttons, `D-Pad`, `L1 / R1` shoulder buttons, smooth `L2 / R2` triggers, `L3 / R3` stick-press buttons, `Start`, `Select`, and `Home`.
+- **Complete Console & Touch Layouts**: Choose between dual thumbsticks or **Touch-Screen Camera Look** (swipe on the right side of the screen like mobile shooters), plus `A / B / X / Y` buttons, `D-Pad`, `L1 / R1` shoulder buttons, smooth `L2 / R2` triggers, `L3 / R3` buttons, `Start`, `Select`, and `Home`.
 - **Multi-Finger Gameplay**: Move, look around, pull triggers, and press action buttons all at the same time smoothly.
 - **Phone Vibration**: Feel button taps and real in-game vibration on your phone.
 - **Make It Yours**:
   - Resize buttons and thumbsticks (`70%` to `150%`).
-  - Drag and move any button or stick anywhere on your screen.
+  - Drag and move any individual button or stick anywhere on your screen live while playing.
   - Adjust button brightness/visibility.
-  - Switch between PlayStation-style and Xbox-style stick layouts, or left-handed mode.
-  - Adjust stick speed and feel.
-  - Save different game layouts (Standard, Outlast 2, Shooter, GTA / Action, Racing, or your own).
+  - Switch between Thumbstick camera and Touch-Screen swipe camera.
+  - Adjust stick speed and camera swipe speed.
+  - Switch between `Layout 1` through `Layout 6` or save your own custom layouts.
 - **Keyboard & Mouse Mode**: Playing an older game that doesn't support controllers? Switch the Mac app to **Keyboard & Mouse** mode to turn phone buttons into keyboard keys and smooth mouse look.
 - **Safe Stop Protection**: If your Wi-Fi drops or your phone locks, NEXORA automatically lets go of all buttons so your character never gets stuck moving.
 

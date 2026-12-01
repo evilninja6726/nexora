@@ -47,7 +47,7 @@ class ProfileStorage(private val storageFile: File) {
     }
 
     @Synchronized
-    fun saveOrUpdateProfile(profile: ControllerProfile) {
+    fun saveOrUpdateProfile(profile: ControllerProfile, persistImmediately: Boolean = true) {
         val current = _profiles.value.toMutableList()
         val idx = current.indexOfFirst { it.id == profile.id }
         if (idx >= 0) {
@@ -59,6 +59,13 @@ class ProfileStorage(private val storageFile: File) {
         if (_activeProfile.value.id == profile.id) {
             _activeProfile.value = profile
         }
+        if (persistImmediately) {
+            persist()
+        }
+    }
+
+    @Synchronized
+    fun persistCurrentState() {
         persist()
     }
 
@@ -77,20 +84,43 @@ class ProfileStorage(private val storageFile: File) {
 
     private fun loadFromDisk(): StoredProfileBundle {
         val defaults = ControllerProfile.builtInPresets()
+        val defaultById = defaults.associateBy { it.id }
         if (!storageFile.exists()) {
-            return StoredProfileBundle(activeProfileId = "outlast-2", profiles = defaults)
+            return StoredProfileBundle(activeProfileId = defaults.first().id, profiles = defaults)
         }
         return runCatching {
             val parsed = json.decodeFromString<StoredProfileBundle>(storageFile.readText())
             val merged = LinkedHashMap<String, ControllerProfile>()
-            for (preset in defaults) merged[preset.id] = preset
-            for (saved in parsed.profiles) merged[saved.id] = saved
+            for (preset in defaults) {
+                merged[preset.id] = preset
+            }
+            for (saved in parsed.profiles) {
+                if (saved.id in ControllerProfile.LEGACY_BUILTIN_IDS) {
+                    // Drop old game-named presets so Layout 1..6 appear cleanly
+                    continue
+                }
+                val matchingPreset = defaultById[saved.id]
+                if (matchingPreset != null) {
+                    // Preserve user's customized offsets/scales while keeping official Layout 1..6 name
+                    merged[saved.id] = saved.copy(
+                        name = matchingPreset.name,
+                        gameTitle = matchingPreset.gameTitle,
+                    )
+                } else {
+                    merged[saved.id] = saved
+                }
+            }
+            val resolvedActiveId = if (parsed.activeProfileId in merged) {
+                parsed.activeProfileId
+            } else {
+                defaults.first().id
+            }
             StoredProfileBundle(
-                activeProfileId = parsed.activeProfileId,
+                activeProfileId = resolvedActiveId,
                 profiles = merged.values.toList(),
             )
         }.getOrElse {
-            StoredProfileBundle(activeProfileId = "outlast-2", profiles = defaults)
+            StoredProfileBundle(activeProfileId = defaults.first().id, profiles = defaults)
         }
     }
 

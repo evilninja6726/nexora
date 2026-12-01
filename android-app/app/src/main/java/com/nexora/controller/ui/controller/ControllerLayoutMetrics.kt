@@ -5,6 +5,7 @@ import com.nexora.controller.domain.model.ControllerAlignment
 import com.nexora.controller.domain.model.ControllerProfile
 import com.nexora.controller.domain.model.HandednessLayout
 import com.nexora.controller.domain.model.NormalizedOffset
+import com.nexora.controller.domain.model.RightLookMode
 import kotlin.math.min
 
 data class Vec2(val x: Float, val y: Float)
@@ -33,6 +34,8 @@ data class ControllerLayoutZones(
     val leftStickCenter: Vec2,
     val rightStickCenter: Vec2,
     val stickRadius: Float,
+    val isTouchLookMode: Boolean,
+    val touchLookRect: RectZone,
     val dpadCenter: Vec2,
     val dpadRadius: Float,
     val abxyCenter: Vec2,
@@ -60,12 +63,20 @@ object ControllerLayoutMetrics {
         val btnScale = profile.buttonScale.coerceIn(0.70f, 1.50f)
         val stickScale = profile.joystickScale.coerceIn(0.70f, 1.50f)
         val mirrored = profile.handedness == HandednessLayout.LEFT_HANDED
+        val isTouchLook = profile.rightLookMode == RightLookMode.TOUCH_SWIPE
 
-        fun applyZoneOffset(base: Vec2, zone: ControlZoneId): Vec2 {
-            val off: NormalizedOffset = profile.zoneOffsets[zone] ?: return base
+        val edgePadX = unit * 0.06f
+        val edgePadY = unit * 0.06f
+
+        fun applyZoneOffset(base: Vec2, zone: ControlZoneId, extraZone: ControlZoneId? = null): Vec2 {
+            val off1: NormalizedOffset? = profile.zoneOffsets[zone]
+            val off2: NormalizedOffset? = extraZone?.let { profile.zoneOffsets[it] }
+            val totalDx = (off1?.dx ?: 0f) + (off2?.dx ?: 0f)
+            val totalDy = (off1?.dy ?: 0f) + (off2?.dy ?: 0f)
+            if (totalDx == 0f && totalDy == 0f) return base
             return Vec2(
-                x = (base.x + off.dx * w).coerceIn(unit * 0.08f, w - unit * 0.08f),
-                y = (base.y + off.dy * h).coerceIn(unit * 0.08f, h - unit * 0.08f),
+                x = (base.x + totalDx * w).coerceIn(edgePadX, w - edgePadX),
+                y = (base.y + totalDy * h).coerceIn(edgePadY, h - edgePadY),
             )
         }
 
@@ -78,7 +89,7 @@ object ControllerLayoutMetrics {
         val leftStickCenter: Vec2
         val rightStickCenter: Vec2
         val dpadCenter: Vec2
-        val abxyCenter: Vec2
+        val abxyBaseCenter: Vec2
         val l3Center: Vec2
         val r3Center: Vec2
         val l2Base: Vec2
@@ -89,55 +100,71 @@ object ControllerLayoutMetrics {
         val trigH: Float
 
         if (profile.alignment == ControllerAlignment.SYMMETRICAL_PS) {
-            // Option 2 — PlayStation Symmetrical (DualSense Style):
-            // D-Pad & ABXY symmetrically at upper thumb height; both Analog Sticks aligned symmetrically along the bottom!
             val upperOuterLeftX = if (!mirrored) w * 0.18f else w * 0.82f
-            val upperOuterRightX = if (!mirrored) w * 0.82f else w * 0.18f
-            val bottomStickLeftX = if (!mirrored) w * 0.32f else w * 0.68f
+            val upperOuterRightX = if (!mirrored) {
+                if (isTouchLook) w * 0.85f else w * 0.82f
+            } else {
+                if (isTouchLook) w * 0.15f else w * 0.18f
+            }
+            val bottomStickLeftX = if (!mirrored) w * 0.30f else w * 0.70f
             val bottomStickRightX = if (!mirrored) w * 0.68f else w * 0.32f
 
             dpadCenter = applyZoneOffset(Vec2(upperOuterLeftX, h * 0.44f), ControlZoneId.DPAD)
-            abxyCenter = applyZoneOffset(Vec2(upperOuterRightX, h * 0.44f), ControlZoneId.ABXY_CLUSTER)
+            abxyBaseCenter = applyZoneOffset(
+                Vec2(upperOuterRightX, if (isTouchLook) h * 0.56f else h * 0.44f),
+                ControlZoneId.ABXY_CLUSTER,
+            )
             leftStickCenter = applyZoneOffset(Vec2(bottomStickLeftX, h * 0.75f), ControlZoneId.LEFT_STICK)
             rightStickCenter = applyZoneOffset(Vec2(bottomStickRightX, h * 0.75f), ControlZoneId.RIGHT_STICK)
 
-            l3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.16f else w * 0.84f, h * 0.81f), ControlZoneId.L3)
-            r3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.84f else w * 0.16f, h * 0.81f), ControlZoneId.R3)
+            l3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.15f else w * 0.85f, h * 0.81f), ControlZoneId.L3)
+            r3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.89f else w * 0.11f, h * 0.84f), ControlZoneId.R3)
 
             trigH = (h * 0.125f * btnScale).coerceIn(40f, h * 0.19f)
             l2Base = Vec2(w * 0.12f, h * 0.115f)
             l1Base = Vec2(w * 0.26f, h * 0.115f)
             r1Base = Vec2(w * 0.74f, h * 0.115f)
             r2Base = Vec2(w * 0.88f, h * 0.115f)
-            centerBase = Vec2(w * 0.50f, h * 0.44f)
+            centerBase = Vec2(w * 0.50f, if (isTouchLook) h * 0.22f else h * 0.44f)
         } else {
-            // Asymmetrical Xbox Style:
             val leftXPrimary = if (!mirrored) w * 0.19f else w * 0.81f
             val leftXSecondary = if (!mirrored) w * 0.33f else w * 0.67f
-            val rightXPrimary = if (!mirrored) w * 0.81f else w * 0.19f
+            val rightXPrimary = if (!mirrored) {
+                if (isTouchLook) w * 0.85f else w * 0.81f
+            } else {
+                if (isTouchLook) w * 0.15f else w * 0.19f
+            }
             val rightXSecondary = if (!mirrored) w * 0.67f else w * 0.33f
 
-            leftStickCenter = applyZoneOffset(Vec2(leftXPrimary, h * 0.46f), ControlZoneId.LEFT_STICK)
-            dpadCenter = applyZoneOffset(Vec2(leftXSecondary, h * 0.77f), ControlZoneId.DPAD)
-            abxyCenter = applyZoneOffset(Vec2(rightXPrimary, h * 0.45f), ControlZoneId.ABXY_CLUSTER)
+            leftStickCenter = applyZoneOffset(Vec2(leftXPrimary, h * 0.48f), ControlZoneId.LEFT_STICK)
+            dpadCenter = applyZoneOffset(Vec2(leftXSecondary, h * 0.78f), ControlZoneId.DPAD)
+            abxyBaseCenter = applyZoneOffset(
+                Vec2(rightXPrimary, if (isTouchLook) h * 0.56f else h * 0.45f),
+                ControlZoneId.ABXY_CLUSTER,
+            )
             rightStickCenter = applyZoneOffset(Vec2(rightXSecondary, h * 0.76f), ControlZoneId.RIGHT_STICK)
 
-            l3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.11f else w * 0.89f, h * 0.78f), ControlZoneId.L3)
-            r3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.89f else w * 0.11f, h * 0.78f), ControlZoneId.R3)
+            l3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.11f else w * 0.89f, h * 0.80f), ControlZoneId.L3)
+            r3Center = applyZoneOffset(Vec2(if (!mirrored) w * 0.89f else w * 0.11f, h * 0.84f), ControlZoneId.R3)
 
-            trigH = (h * 0.165f * btnScale).coerceIn(48f, h * 0.24f)
+            trigH = (h * 0.155f * btnScale).coerceIn(46f, h * 0.23f)
             val topRowY = h * 0.115f
-            l2Base = Vec2(w * 0.105f, topRowY + trigH * 0.18f)
+            l2Base = Vec2(w * 0.105f, topRowY + trigH * 0.14f)
             l1Base = Vec2(w * 0.245f, topRowY)
             r1Base = Vec2(w * 0.755f, topRowY)
-            r2Base = Vec2(w * 0.895f, topRowY + trigH * 0.18f)
-            centerBase = Vec2(w * 0.50f, h * 0.50f)
+            r2Base = Vec2(w * 0.895f, topRowY + trigH * 0.14f)
+            centerBase = Vec2(w * 0.50f, if (isTouchLook) h * 0.22f else h * 0.50f)
         }
 
-        val buttonA = CircleZone(Vec2(abxyCenter.x, abxyCenter.y + actionSpread), actionBtnRadius)
-        val buttonB = CircleZone(Vec2(abxyCenter.x + actionSpread, abxyCenter.y), actionBtnRadius)
-        val buttonX = CircleZone(Vec2(abxyCenter.x - actionSpread, abxyCenter.y), actionBtnRadius)
-        val buttonY = CircleZone(Vec2(abxyCenter.x, abxyCenter.y - actionSpread), actionBtnRadius)
+        val centerA = applyZoneOffset(Vec2(abxyBaseCenter.x, abxyBaseCenter.y + actionSpread), ControlZoneId.BUTTON_A)
+        val centerB = applyZoneOffset(Vec2(abxyBaseCenter.x + actionSpread, abxyBaseCenter.y), ControlZoneId.BUTTON_B)
+        val centerX = applyZoneOffset(Vec2(abxyBaseCenter.x - actionSpread, abxyBaseCenter.y), ControlZoneId.BUTTON_X)
+        val centerY = applyZoneOffset(Vec2(abxyBaseCenter.x, abxyBaseCenter.y - actionSpread), ControlZoneId.BUTTON_Y)
+
+        val buttonA = CircleZone(centerA, actionBtnRadius)
+        val buttonB = CircleZone(centerB, actionBtnRadius)
+        val buttonX = CircleZone(centerX, actionBtnRadius)
+        val buttonY = CircleZone(centerY, actionBtnRadius)
 
         val trigW = (w * 0.118f * btnScale).coerceIn(64f, w * 0.18f)
         val bumpW = (w * 0.115f * btnScale).coerceIn(64f, w * 0.18f)
@@ -159,19 +186,29 @@ object ControllerLayoutMetrics {
         val pillH = (unit * 0.058f * btnScale).coerceIn(26f, 52f)
         val centerGap = homeRadius + pillW * 0.78f
 
+        val selectCenter = applyZoneOffset(Vec2(centerOrigin.x - centerGap, centerOrigin.y), ControlZoneId.BUTTON_SELECT)
+        val startCenter = applyZoneOffset(Vec2(centerOrigin.x + centerGap, centerOrigin.y), ControlZoneId.BUTTON_START)
+        val homeCenter = applyZoneOffset(centerOrigin, ControlZoneId.BUTTON_HOME)
+
         val selectRect = RectZone(
-            centerOrigin.x - centerGap - pillW * 0.5f,
-            centerOrigin.y - pillH * 0.5f,
-            centerOrigin.x - centerGap + pillW * 0.5f,
-            centerOrigin.y + pillH * 0.5f,
+            selectCenter.x - pillW * 0.5f,
+            selectCenter.y - pillH * 0.5f,
+            selectCenter.x + pillW * 0.5f,
+            selectCenter.y + pillH * 0.5f,
         )
         val startRect = RectZone(
-            centerOrigin.x + centerGap - pillW * 0.5f,
-            centerOrigin.y - pillH * 0.5f,
-            centerOrigin.x + centerGap + pillW * 0.5f,
-            centerOrigin.y + pillH * 0.5f,
+            startCenter.x - pillW * 0.5f,
+            startCenter.y - pillH * 0.5f,
+            startCenter.x + pillW * 0.5f,
+            startCenter.y + pillH * 0.5f,
         )
-        val homeCircle = CircleZone(centerOrigin, homeRadius)
+        val homeCircle = CircleZone(homeCenter, homeRadius)
+
+        val touchLookRect = if (!mirrored) {
+            RectZone(w * 0.44f, h * 0.14f, w * 0.985f, h * 0.96f)
+        } else {
+            RectZone(w * 0.015f, h * 0.14f, w * 0.56f, h * 0.96f)
+        }
 
         return ControllerLayoutZones(
             widthPx = w,
@@ -179,9 +216,11 @@ object ControllerLayoutMetrics {
             leftStickCenter = leftStickCenter,
             rightStickCenter = rightStickCenter,
             stickRadius = stickRadius,
+            isTouchLookMode = isTouchLook,
+            touchLookRect = touchLookRect,
             dpadCenter = dpadCenter,
             dpadRadius = dpadRadius,
-            abxyCenter = abxyCenter,
+            abxyCenter = abxyBaseCenter,
             buttonA = buttonA,
             buttonB = buttonB,
             buttonX = buttonX,

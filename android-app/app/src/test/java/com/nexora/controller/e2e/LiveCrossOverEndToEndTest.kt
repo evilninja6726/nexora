@@ -68,7 +68,7 @@ class LiveCrossOverEndToEndTest {
         val udpKey = NexoraCrypto.hexToBytes(authResp["udpKeyHex"]!!.jsonPrimitive.content)!!
 
         // Drive actual Android MultiTouchControllerEngine on 2400x1080 touchscreen coordinates
-        val profile = ControllerProfile.builtInPresets()[1] // Outlast 2 Survival preset
+        val profile = ControllerProfile.builtInPresets().first() // Layout 1 preset
         val engine = MultiTouchControllerEngine()
         engine.updateViewport(2400f, 1080f, profile)
         val z = ControllerLayoutMetrics.compute(2400f, 1080f, profile)

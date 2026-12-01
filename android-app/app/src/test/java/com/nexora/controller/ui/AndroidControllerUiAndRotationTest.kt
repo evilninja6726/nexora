@@ -24,7 +24,7 @@ class AndroidControllerUiAndRotationTest {
             2400f to 1080f,  // Flagship 20:9 smartphone landscape
             2560f to 1600f,  // Android tablet landscape
         )
-        val profile = ControllerProfile.builtInPresets()[1] // Outlast 2 preset
+        val profile = ControllerProfile.builtInPresets().first() // Layout 1 preset
 
         for ((w, h) in screenViewports) {
             val engine = MultiTouchControllerEngine()

@@ -73,6 +73,12 @@ enum class ControllerAlignment {
 }
 
 @Serializable
+enum class RightLookMode {
+    JOYSTICK,
+    TOUCH_SWIPE,
+}
+
+@Serializable
 data class JoystickConfig(
     val deadZone: Float = 0.12f,
     val sensitivity: Float = 1.0f,
@@ -85,6 +91,10 @@ enum class ControlZoneId {
     RIGHT_STICK,
     DPAD,
     ABXY_CLUSTER,
+    BUTTON_A,
+    BUTTON_B,
+    BUTTON_X,
+    BUTTON_Y,
     L1,
     R1,
     L2,
@@ -92,6 +102,9 @@ enum class ControlZoneId {
     L3,
     R3,
     CENTER_BAR,
+    BUTTON_SELECT,
+    BUTTON_HOME,
+    BUTTON_START,
 }
 
 @Serializable
@@ -110,21 +123,30 @@ data class CustomKeyMapping(
 data class ControllerProfile(
     val id: String,
     val name: String,
-    val gameTitle: String = "Universal CrossOver",
+    val gameTitle: String = "Default Layout",
     val preferXInput: Boolean = true,
     val buttonScale: Float = 1.0f,
     val joystickScale: Float = 1.0f,
     val controlOpacity: Float = 0.90f,
     val hapticsEnabled: Boolean = true,
     val alignment: ControllerAlignment = ControllerAlignment.SYMMETRICAL_PS,
+    val rightLookMode: RightLookMode = RightLookMode.JOYSTICK,
     val handedness: HandednessLayout = HandednessLayout.RIGHT_HANDED,
     val leftStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
     val rightStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
     val zoneOffsets: Map<ControlZoneId, NormalizedOffset> = emptyMap(),
-    val customKeyMappings: Map<String, String> = defaultOutlast2KeyMappings(),
+    val customKeyMappings: Map<String, String> = defaultKeyMappings(),
 ) {
     companion object {
-        fun defaultOutlast2KeyMappings(): Map<String, String> = mapOf(
+        val LEGACY_BUILTIN_IDS: Set<String> = setOf(
+            "crossover-xinput",
+            "outlast-2",
+            "fps-competitive",
+            "gta-openworld",
+            "racing-pro",
+        )
+
+        fun defaultKeyMappings(): Map<String, String> = mapOf(
             "MOVE_UP" to "W",
             "MOVE_DOWN" to "S",
             "MOVE_LEFT" to "A",
@@ -150,66 +172,62 @@ data class ControllerProfile(
 
         fun builtInPresets(): List<ControllerProfile> = listOf(
             ControllerProfile(
-                id = "crossover-xinput",
-                name = "Standard",
-                gameTitle = "Works with most games",
+                id = "layout-1",
+                name = "Layout 1",
+                gameTitle = "Both thumbsticks at bottom",
                 preferXInput = true,
+                alignment = ControllerAlignment.SYMMETRICAL_PS,
+                rightLookMode = RightLookMode.JOYSTICK,
             ),
             ControllerProfile(
-                id = "outlast-2",
-                name = "Outlast 2",
-                gameTitle = "Horror & Survival",
+                id = "layout-2",
+                name = "Layout 2",
+                gameTitle = "Touch screen on right to move camera",
                 preferXInput = true,
+                alignment = ControllerAlignment.ASYMMETRICAL_XBOX,
+                rightLookMode = RightLookMode.TOUCH_SWIPE,
+                leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.05f, responseCurve = ResponseCurve.LINEAR),
+                rightStickConfig = JoystickConfig(deadZone = 0.04f, sensitivity = 1.15f, responseCurve = ResponseCurve.LINEAR),
+            ),
+            ControllerProfile(
+                id = "layout-3",
+                name = "Layout 3",
+                gameTitle = "Left stick at top, right stick at bottom",
+                preferXInput = true,
+                alignment = ControllerAlignment.ASYMMETRICAL_XBOX,
+                rightLookMode = RightLookMode.JOYSTICK,
                 leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.05f, responseCurve = ResponseCurve.LINEAR),
                 rightStickConfig = JoystickConfig(deadZone = 0.08f, sensitivity = 1.15f, responseCurve = ResponseCurve.PRECISION),
-                customKeyMappings = defaultOutlast2KeyMappings(),
             ),
             ControllerProfile(
-                id = "fps-competitive",
-                name = "Shooter",
-                gameTitle = "Action & FPS Games",
+                id = "layout-4",
+                name = "Layout 4",
+                gameTitle = "Bottom stick + touch screen camera",
                 preferXInput = true,
-                rightStickConfig = JoystickConfig(deadZone = 0.06f, sensitivity = 1.25f, responseCurve = ResponseCurve.S_CURVE),
-                customKeyMappings = mapOf(
-                    "MOVE_UP" to "W",
-                    "MOVE_DOWN" to "S",
-                    "MOVE_LEFT" to "A",
-                    "MOVE_RIGHT" to "D",
-                    "A" to "SPACE",
-                    "B" to "C",
-                    "X" to "R",
-                    "Y" to "1",
-                    "L1" to "Q",
-                    "R1" to "G",
-                    "L2" to "MOUSE_RIGHT",
-                    "R2" to "MOUSE_LEFT",
-                    "L3" to "LEFT_SHIFT",
-                    "R3" to "V",
-                    "DPAD_UP" to "2",
-                    "DPAD_DOWN" to "3",
-                    "DPAD_LEFT" to "4",
-                    "DPAD_RIGHT" to "E",
-                    "START" to "ESCAPE",
-                    "SELECT" to "TAB",
-                    "HOME" to "M",
-                ),
+                alignment = ControllerAlignment.SYMMETRICAL_PS,
+                rightLookMode = RightLookMode.TOUCH_SWIPE,
+                rightStickConfig = JoystickConfig(deadZone = 0.04f, sensitivity = 1.20f, responseCurve = ResponseCurve.LINEAR),
             ),
             ControllerProfile(
-                id = "gta-openworld",
-                name = "GTA / Action",
-                gameTitle = "Open-World Games",
+                id = "layout-5",
+                name = "Layout 5",
+                gameTitle = "Larger buttons and thumbsticks",
                 preferXInput = true,
-                leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.10f, responseCurve = ResponseCurve.S_CURVE),
-                rightStickConfig = JoystickConfig(deadZone = 0.08f, sensitivity = 1.15f, responseCurve = ResponseCurve.PRECISION),
+                buttonScale = 1.18f,
+                joystickScale = 1.18f,
+                alignment = ControllerAlignment.SYMMETRICAL_PS,
+                rightLookMode = RightLookMode.JOYSTICK,
             ),
             ControllerProfile(
-                id = "racing-pro",
-                name = "Racing",
-                gameTitle = "Driving & Racing Games",
+                id = "layout-6",
+                name = "Layout 6",
+                gameTitle = "Compact controls",
                 preferXInput = true,
-                joystickScale = 1.15f,
-                leftStickConfig = JoystickConfig(deadZone = 0.05f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
-                rightStickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
+                buttonScale = 0.86f,
+                joystickScale = 0.88f,
+                controlOpacity = 0.78f,
+                alignment = ControllerAlignment.SYMMETRICAL_PS,
+                rightLookMode = RightLookMode.JOYSTICK,
             ),
         )
     }

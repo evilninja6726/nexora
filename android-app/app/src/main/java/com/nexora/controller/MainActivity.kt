@@ -88,6 +88,7 @@ fun NexoraRootApp(
                 onToggleLayoutEdit = vm::toggleLayoutEditMode,
                 onResetLayoutOffsets = vm::resetZoneOffsets,
                 onNudgeZone = vm::nudgeZoneOffset,
+                onCommitZoneDrag = vm::commitZoneDrag,
                 onOpenCustomize = { vm.setCustomizationSheetOpen(true) },
                 onDisconnectOrHub = {
                     if (uiState.connectionPhase is com.nexora.controller.domain.model.ConnectionPhase.Connected) {

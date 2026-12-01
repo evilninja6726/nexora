@@ -34,7 +34,7 @@ data class NexoraUiState(
     val discoveredHosts: List<DiscoveredHost> = emptyList(),
     val connectionPhase: ConnectionPhase = ConnectionPhase.Disconnected,
     val profiles: List<ControllerProfile> = ControllerProfile.builtInPresets(),
-    val activeProfile: ControllerProfile = ControllerProfile.builtInPresets()[1],
+    val activeProfile: ControllerProfile = ControllerProfile.builtInPresets().first(),
     val manualHost: String = "",
     val manualPort: String = "47991",
     val pinInput: String = "",
@@ -83,7 +83,7 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
         )
     }.combine(
         combine(_manualHost, _manualPort, _pinInput, _isLayoutEditMode, _isCustomizationSheetOpen) { h, p, pin, edit, sheet ->
-             Quint(h, p, pin, edit, sheet)
+            Quint(h, p, pin, edit, sheet)
         }
     ) { base, extras ->
         base.copy(
@@ -158,12 +158,19 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun returnToHub() {
+        if (_isLayoutEditMode.value) {
+            profileStorage.persistCurrentState()
+        }
         onControllerSnapshot(ControllerVisualSnapshot())
         _isLayoutEditMode.value = false
         _activeScreen.value = ActiveScreen.CONNECTION_HUB
     }
 
     fun disconnectSession() {
+        if (_isLayoutEditMode.value) {
+            profileStorage.persistCurrentState()
+            _isLayoutEditMode.value = false
+        }
         onControllerSnapshot(ControllerVisualSnapshot())
         networkClient.disconnect()
         _activeScreen.value = ActiveScreen.CONNECTION_HUB
@@ -188,19 +195,20 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateActiveProfile(transform: (ControllerProfile) -> ControllerProfile) {
         val updated = transform(profileStorage.activeProfile.value)
-        profileStorage.saveOrUpdateProfile(updated)
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = true)
         networkClient.syncProfile(updated)
     }
 
     fun createNewProfile(name: String, gameTitle: String) {
         val base = profileStorage.activeProfile.value
+        val nextNum = profileStorage.profiles.value.size + 1
         val newId = "custom-${UUID.randomUUID().toString().take(8)}"
         val created = base.copy(
             id = newId,
-            name = name.ifBlank { "Custom Layout" },
-            gameTitle = gameTitle.ifBlank { "CrossOver Game" },
+            name = name.ifBlank { "Layout $nextNum" },
+            gameTitle = gameTitle.ifBlank { "Custom layout" },
         )
-        profileStorage.saveOrUpdateProfile(created)
+        profileStorage.saveOrUpdateProfile(created, persistImmediately = true)
         profileStorage.selectProfile(newId)
         networkClient.syncProfile(created)
     }
@@ -210,15 +218,26 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
         networkClient.syncProfile(profileStorage.activeProfile.value)
     }
 
+    /**
+     * Updates button position in memory at full touch frame rate without blocking on disk/TCP I/O.
+     */
     fun nudgeZoneOffset(zone: ControlZoneId, deltaNormalizedX: Float, deltaNormalizedY: Float) {
-        updateActiveProfile { current ->
-            val prev = current.zoneOffsets[zone] ?: NormalizedOffset()
-            val next = NormalizedOffset(
-                dx = (prev.dx + deltaNormalizedX).coerceIn(-0.32f, 0.32f),
-                dy = (prev.dy + deltaNormalizedY).coerceIn(-0.32f, 0.32f),
-            )
-            current.copy(zoneOffsets = current.zoneOffsets + (zone to next))
-        }
+        val current = profileStorage.activeProfile.value
+        val prev = current.zoneOffsets[zone] ?: NormalizedOffset()
+        val next = NormalizedOffset(
+            dx = (prev.dx + deltaNormalizedX).coerceIn(-0.65f, 0.65f),
+            dy = (prev.dy + deltaNormalizedY).coerceIn(-0.65f, 0.65f),
+        )
+        val updated = current.copy(zoneOffsets = current.zoneOffsets + (zone to next))
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = false)
+    }
+
+    /**
+     * Persists dragged button offsets once when the user lifts their finger.
+     */
+    fun commitZoneDrag() {
+        profileStorage.persistCurrentState()
+        networkClient.syncProfile(profileStorage.activeProfile.value)
     }
 
     fun resetZoneOffsets() {
@@ -226,9 +245,13 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleLayoutEditMode() {
-        _isLayoutEditMode.value = !_isLayoutEditMode.value
-        if (_isLayoutEditMode.value) {
+        val nextMode = !_isLayoutEditMode.value
+        _isLayoutEditMode.value = nextMode
+        if (nextMode) {
             onControllerSnapshot(ControllerVisualSnapshot())
+        } else {
+            profileStorage.persistCurrentState()
+            networkClient.syncProfile(profileStorage.activeProfile.value)
         }
     }
 
@@ -238,6 +261,7 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     override fun onCleared() {
+        profileStorage.persistCurrentState()
         networkClient.stopDiscovery()
         networkClient.disconnect()
         super.onCleared()

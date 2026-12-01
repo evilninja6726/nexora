@@ -242,11 +242,18 @@ fun ConnectionScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = "Game Style",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = NexoraPalette.TextPrimary,
-                            )
+                            Column {
+                                Text(
+                                    text = "Controller Layout",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = NexoraPalette.TextPrimary,
+                                )
+                                Text(
+                                    text = uiState.activeProfile.gameTitle,
+                                    fontSize = 11.sp,
+                                    color = NexoraPalette.TextSecondary,
+                                )
+                            }
                             OutlinedButton(
                                 onClick = onOpenCustomize,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
@@ -263,7 +270,7 @@ fun ConnectionScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            for (profile in uiState.profiles.take(5)) {
+                            for (profile in uiState.profiles) {
                                 val selected = profile.id == uiState.activeProfile.id
                                 FilterChip(
                                     selected = selected,

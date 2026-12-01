@@ -50,6 +50,7 @@ import com.nexora.controller.domain.model.ControllerProfile
 import com.nexora.controller.domain.model.HandednessLayout
 import com.nexora.controller.domain.model.JoystickConfig
 import com.nexora.controller.domain.model.ResponseCurve
+import com.nexora.controller.domain.model.RightLookMode
 import com.nexora.controller.ui.theme.NexoraPalette
 
 private val FRIENDLY_MAC_KEYS = listOf(
@@ -140,7 +141,7 @@ fun CustomizationDialog(
                     ) {
                         Column {
                             Text("Controller Settings", style = MaterialTheme.typography.titleMedium, color = NexoraPalette.CyberCyan)
-                            Text("Selected Game Style: ${activeProfile.name}", fontSize = 12.sp, color = NexoraPalette.TextSecondary)
+                            Text("Active: ${activeProfile.name}", fontSize = 12.sp, color = NexoraPalette.TextSecondary)
                         }
                         Button(
                             onClick = onDismiss,
@@ -157,8 +158,8 @@ fun CustomizationDialog(
                         containerColor = NexoraPalette.CardSurface,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)),
                     ) {
-                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Buttons & Games") })
-                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Thumbsticks") })
+                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Layouts & Buttons") })
+                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Sticks & Camera") })
                         Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Keyboard Mode") })
                     }
 
@@ -237,17 +238,37 @@ private fun LayoutAndProfilesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Stick Layout", color = NexoraPalette.TextPrimary)
+                Text("Right Camera", color = NexoraPalette.TextPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = active.rightLookMode == RightLookMode.JOYSTICK,
+                        onClick = { onUpdateProfile { it.copy(rightLookMode = RightLookMode.JOYSTICK) } },
+                        label = { Text("Thumbstick") },
+                    )
+                    FilterChip(
+                        selected = active.rightLookMode == RightLookMode.TOUCH_SWIPE,
+                        onClick = { onUpdateProfile { it.copy(rightLookMode = RightLookMode.TOUCH_SWIPE) } },
+                        label = { Text("Touch Screen") },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Left Stick Position", color = NexoraPalette.TextPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = active.alignment == ControllerAlignment.SYMMETRICAL_PS,
                         onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.SYMMETRICAL_PS) } },
-                        label = { Text("PlayStation Style") },
+                        label = { Text("Bottom") },
                     )
                     FilterChip(
                         selected = active.alignment == ControllerAlignment.ASYMMETRICAL_XBOX,
                         onClick = { onUpdateProfile { it.copy(alignment = ControllerAlignment.ASYMMETRICAL_XBOX) } },
-                        label = { Text("Xbox Style") },
+                        label = { Text("Top") },
                     )
                 }
             }
@@ -304,7 +325,7 @@ private fun LayoutAndProfilesTab(
             modifier = Modifier.weight(0.95f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Saved Game Styles", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.VioletGlow)
+            Text("Choose a Layout", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.VioletGlow)
             for (p in profiles) {
                 val isSelected = p.id == active.id
                 Surface(
@@ -330,28 +351,28 @@ private fun LayoutAndProfilesTab(
             }
 
             Spacer(Modifier.height(4.dp))
-            Text("Save a New Game Preset", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
+            Text("Save a New Layout", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = onNewName,
-                    label = { Text("Preset Name") },
-                    placeholder = { Text("e.g. Cyberpunk") },
+                    label = { Text("Layout Name") },
+                    placeholder = { Text("Layout ${profiles.size + 1}") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = newGame,
                     onValueChange = onNewGame,
-                    label = { Text("Notes") },
-                    placeholder = { Text("e.g. Action") },
+                    label = { Text("Note (Optional)") },
+                    placeholder = { Text("My custom setup") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCreateProfile, modifier = Modifier.weight(1f)) {
-                    Text("Save New Preset")
+                    Text("Save Layout")
                 }
                 if (active.id.startsWith("custom-")) {
                     OutlinedButton(onClick = onDeleteProfile) {
@@ -373,14 +394,22 @@ private fun StickTuningTab(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         StickColumnEditor(
-            title = "Left Stick (Walking & Steering)",
+            title = "Left Stick (Movement)",
             config = active.leftStickConfig,
+            showRestZoneAndFeel = true,
+            speedLabel = "Stick Speed",
             onChange = { cfg -> onUpdateProfile { it.copy(leftStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
         )
         StickColumnEditor(
-            title = "Right Stick (Camera & Aiming)",
+            title = if (active.rightLookMode == RightLookMode.TOUCH_SWIPE) {
+                "Right Touch Screen (Camera Look)"
+            } else {
+                "Right Stick (Camera & Aiming)"
+            },
             config = active.rightStickConfig,
+            showRestZoneAndFeel = active.rightLookMode == RightLookMode.JOYSTICK,
+            speedLabel = if (active.rightLookMode == RightLookMode.TOUCH_SWIPE) "Camera Swipe Speed" else "Stick Speed",
             onChange = { cfg -> onUpdateProfile { it.copy(rightStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
         )
@@ -391,6 +420,8 @@ private fun StickTuningTab(
 private fun StickColumnEditor(
     title: String,
     config: JoystickConfig,
+    showRestZoneAndFeel: Boolean,
+    speedLabel: String,
     onChange: (JoystickConfig) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -406,26 +437,34 @@ private fun StickColumnEditor(
         ) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
             SliderSetting(
-                title = "Center Rest Zone: ${(config.deadZone * 100).toInt()}% (stops accidental movement)",
-                value = config.deadZone,
-                range = 0.0f..0.40f,
-                onChange = { onChange(config.copy(deadZone = it)) },
-            )
-            SliderSetting(
-                title = "Stick Speed: ${"%.1f".format(config.sensitivity)}x",
+                title = "$speedLabel: ${"%.1f".format(config.sensitivity)}x",
                 value = config.sensitivity,
                 range = 0.35f..2.20f,
                 onChange = { onChange(config.copy(sensitivity = it)) },
             )
-            Text("Stick Feel", color = NexoraPalette.TextSecondary, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (curve in ResponseCurve.entries) {
-                    FilterChip(
-                        selected = config.responseCurve == curve,
-                        onClick = { onChange(config.copy(responseCurve = curve)) },
-                        label = { Text(friendlyCurveLabel(curve), fontSize = 11.sp) },
-                    )
+            if (showRestZoneAndFeel) {
+                SliderSetting(
+                    title = "Center Rest Zone: ${(config.deadZone * 100).toInt()}% (stops accidental movement)",
+                    value = config.deadZone,
+                    range = 0.0f..0.40f,
+                    onChange = { onChange(config.copy(deadZone = it)) },
+                )
+                Text("Stick Feel", color = NexoraPalette.TextSecondary, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (curve in ResponseCurve.entries) {
+                        FilterChip(
+                            selected = config.responseCurve == curve,
+                            onClick = { onChange(config.copy(responseCurve = curve)) },
+                            label = { Text(friendlyCurveLabel(curve), fontSize = 11.sp) },
+                        )
+                    }
                 }
+            } else {
+                Text(
+                    text = "Touch and drag anywhere on the right side of the screen to look around smoothly.",
+                    fontSize = 12.sp,
+                    color = NexoraPalette.TextSecondary,
+                )
             }
         }
     }
@@ -467,7 +506,7 @@ private fun KeyMappingTab(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = "Only used when Keyboard Mode is selected for older games (the Right Stick automatically moves the mouse):",
+            text = "Only used when Keyboard Mode is selected for older games (camera look automatically moves the mouse):",
             style = MaterialTheme.typography.bodyMedium,
             color = NexoraPalette.TextSecondary,
         )
