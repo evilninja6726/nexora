@@ -71,7 +71,54 @@ public final class XInputBridgeManager: @unchecked Sendable {
         writeSnapshot(.neutral, inputActive: false)
     }
 
-    public func writeSnapshot(_ snapshot: GamepadSnapshot, inputActive: Bool) {
+    private static let orderedSlots: [String] = [
+        "MOVE_UP", "MOVE_DOWN", "MOVE_LEFT", "MOVE_RIGHT",
+        "A", "B", "X", "Y", "L1", "R1", "L2", "R2", "L3", "R3",
+        "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "START", "SELECT", "HOME"
+    ]
+
+    private static func win32VkCode(for macKeyName: String) -> UInt8 {
+        let k = macKeyName.uppercased()
+        if k.count == 1, let ascii = k.utf8.first,
+           (ascii >= 0x41 && ascii <= 0x5A) || (ascii >= 0x30 && ascii <= 0x39) {
+            return ascii
+        }
+        return switch k {
+        case "MOUSE_LEFT":   0x01
+        case "MOUSE_RIGHT":  0x02
+        case "MOUSE_MIDDLE": 0x04
+        case "SCROLL_UP":    0xFE
+        case "SCROLL_DOWN":  0xFF
+        case "TAB":          0x09
+        case "ENTER", "RETURN": 0x0D
+        case "ESCAPE":       0x1B
+        case "SPACE":        0x20
+        case "LEFT_ARROW":   0x25
+        case "UP_ARROW":     0x26
+        case "RIGHT_ARROW":  0x27
+        case "DOWN_ARROW":   0x28
+        case "LEFT_SHIFT":   0xA0
+        case "LEFT_CTRL":    0xA2
+        case "LEFT_ALT":     0xA4
+        default:             0x00
+        }
+    }
+
+    public func isCrossOverGameActivelyPolling(maxAgeSeconds: TimeInterval = 1.5) -> Bool {
+        let proofURL = ipcDirectory.appendingPathComponent("xinput_game_proof.bin")
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: proofURL.path),
+              let mtime = attrs[.modificationDate] as? Date else {
+            return false
+        }
+        return Date().timeIntervalSince(mtime) <= maxAgeSeconds
+    }
+
+    public func writeSnapshot(
+        _ snapshot: GamepadSnapshot,
+        inputActive: Bool,
+        keyboardMouseActive: Bool = false,
+        keyMappings: [String: String]? = nil
+    ) {
         lock.lock()
         defer { lock.unlock() }
 
@@ -98,6 +145,14 @@ public final class XInputBridgeManager: @unchecked Sendable {
             raw.storeBytes(of: snapshot.leftStickY.littleEndian, toByteOffset: 26, as: Int16.self)
             raw.storeBytes(of: snapshot.rightStickX.littleEndian, toByteOffset: 28, as: Int16.self)
             raw.storeBytes(of: snapshot.rightStickY.littleEndian, toByteOffset: 30, as: Int16.self)
+            raw[32] = keyboardMouseActive ? 1 : 0
+            if let map = keyMappings {
+                for (idx, slot) in Self.orderedSlots.enumerated() where idx < 21 {
+                    if let name = map[slot] {
+                        raw[33 + idx] = Self.win32VkCode(for: name)
+                    }
+                }
+            }
         }
 
         _ = block.withUnsafeBytes { ptr in

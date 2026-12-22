@@ -305,14 +305,19 @@ public struct CompanionMainView: View {
                 }
             } else {
                 HStack {
-                    Image(systemName: vm.isAccessibilityTrusted ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(vm.isAccessibilityTrusted ? emerald : amber)
+                    Image(systemName: "checkmark.shield.fill")
+                        .foregroundStyle(emerald)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(vm.isAccessibilityTrusted ? "Keyboard & Mouse Control Ready" : "Allow Keyboard & Mouse Control")
+                        Text("Keyboard & Mouse Mode Ready for CrossOver Games!")
                             .font(.system(size: 12, weight: .bold))
-                        Text("Turn on NEXORA Companion in System Settings > Privacy & Security > Accessibility so it can press keys for older games.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white)
+                        Text(
+                            vm.isAccessibilityTrusted
+                                ? "Works in both CrossOver games (like Iblis 3) and native Mac games."
+                                : "CrossOver games (like Iblis 3) work automatically with no extra permission! (Click Open Settings only for non-CrossOver Mac apps.)"
+                        )
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                     }
                     Spacer()
                     if !vm.isAccessibilityTrusted {

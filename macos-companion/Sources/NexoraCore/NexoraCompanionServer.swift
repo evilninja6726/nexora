@@ -671,10 +671,20 @@ public final class NexoraCompanionServer: @unchecked Sendable {
 
         switch mode {
         case .crossoverXInput:
-            xinputBridge.writeSnapshot(snap, inputActive: true)
+            xinputBridge.writeSnapshot(snap, inputActive: true, keyboardMouseActive: false)
         case .keyboardMouse:
-            xinputBridge.writeSnapshot(.neutral, inputActive: false)
-            keyInjector.applySnapshot(snap)
+            xinputBridge.writeSnapshot(
+                snap,
+                inputActive: false,
+                keyboardMouseActive: true,
+                keyMappings: keyInjector.currentMappings()
+            )
+            // Only fall back to macOS CGEvent when no CrossOver game is handling Win32 SendInput directly
+            if !xinputBridge.isCrossOverGameActivelyPolling() {
+                keyInjector.applySnapshot(snap)
+            } else if keyInjector.currentlyHeldKeyCount > 0 {
+                keyInjector.releaseAllHeldInputs()
+            }
         }
     }
 
@@ -707,16 +717,26 @@ public final class NexoraCompanionServer: @unchecked Sendable {
                 if wasNonNeutral || self.keyInjector.currentlyHeldKeyCount > 0 {
                     self.releaseAllInputsImmediately()
                 } else {
-                    self.xinputBridge.writeSnapshot(.neutral, inputActive: false)
+                    self.xinputBridge.writeSnapshot(.neutral, inputActive: false, keyboardMouseActive: false)
                 }
             } else if hasSession && mode == .crossoverXInput {
                 // Keep shared XInput timestamp fresh even between packets
                 self.stateLock.lock()
                 let snap = self.latestSnapshot
                 self.stateLock.unlock()
-                self.xinputBridge.writeSnapshot(snap, inputActive: true)
+                self.xinputBridge.writeSnapshot(snap, inputActive: true, keyboardMouseActive: false)
+            } else if hasSession && mode == .keyboardMouse {
+                self.stateLock.lock()
+                let snap = self.latestSnapshot
+                self.stateLock.unlock()
+                self.xinputBridge.writeSnapshot(
+                    snap,
+                    inputActive: false,
+                    keyboardMouseActive: true,
+                    keyMappings: self.keyInjector.currentMappings()
+                )
             } else {
-                self.xinputBridge.writeSnapshot(.neutral, inputActive: false)
+                self.xinputBridge.writeSnapshot(.neutral, inputActive: false, keyboardMouseActive: false)
             }
 
             // Forward any XInputSetState game rumble back to Android phone

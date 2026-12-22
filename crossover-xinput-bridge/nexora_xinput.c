@@ -6,6 +6,8 @@ typedef uint16_t WCHAR;
 typedef uint8_t  BYTE;
 typedef int16_t  SHORT;
 typedef int32_t  BOOL;
+typedef uint32_t UINT;
+typedef uint64_t ULONG_PTR;
 typedef void*    HANDLE;
 typedef const char* LPCSTR;
 
@@ -28,7 +30,20 @@ typedef const char* LPCSTR;
 #define BATTERY_TYPE_WIRED 0x01
 #define BATTERY_LEVEL_FULL 0x03
 
-/* Standard Microsoft x64 ABI XInput structures (natural alignment) */
+#define INPUT_MOUSE     0U
+#define INPUT_KEYBOARD  1U
+#define KEYEVENTF_KEYUP       0x0002U
+#define KEYEVENTF_SCANCODE    0x0008U
+#define MOUSEEVENTF_MOVE      0x0001U
+#define MOUSEEVENTF_LEFTDOWN  0x0002U
+#define MOUSEEVENTF_LEFTUP    0x0004U
+#define MOUSEEVENTF_RIGHTDOWN 0x0008U
+#define MOUSEEVENTF_RIGHTUP   0x0010U
+#define MOUSEEVENTF_MIDDLEDOWN 0x0020U
+#define MOUSEEVENTF_MIDDLEUP  0x0040U
+#define MOUSEEVENTF_WHEEL     0x0800U
+
+/* Standard Microsoft x64 ABI XInput structures */
 typedef struct _XINPUT_GAMEPAD {
     WORD  wButtons;
     BYTE  bLeftTrigger;
@@ -82,12 +97,45 @@ typedef struct _FILETIME {
     DWORD dwHighDateTime;
 } FILETIME;
 
-/* Exact 64-byte naturally aligned IPC block shared with NEXORA macOS Companion */
+/* Exact 40-byte x64 Win32 INPUT structure for SendInput */
+typedef struct _MOUSEINPUT_X64 {
+    int32_t   dx;
+    int32_t   dy;
+    uint32_t  mouseData;
+    uint32_t  dwFlags;
+    uint32_t  time;
+    uint32_t  _pad0;
+    ULONG_PTR dwExtraInfo;
+} MOUSEINPUT_X64;
+
+typedef struct _KEYBDINPUT_X64 {
+    uint16_t  wVk;
+    uint16_t  wScan;
+    uint32_t  dwFlags;
+    uint32_t  time;
+    uint32_t  _pad0;
+    ULONG_PTR dwExtraInfo;
+} KEYBDINPUT_X64;
+
+typedef struct _INPUT_X64 {
+    uint32_t type;
+    uint32_t _padHeader;
+    union {
+        MOUSEINPUT_X64 mi;
+        KEYBDINPUT_X64 ki;
+    } u;
+} INPUT_X64;
+
+/*
+ * Exact 64-byte naturally aligned IPC block shared with NEXORA macOS Companion:
+ * - reserved[0] = kmActive (1 = inject Win32 SendInput Keyboard/Mouse directly inside CrossOver!)
+ * - reserved[1..21] = 21 Win32 VK/Mouse action codes for slots 0..20
+ */
 typedef struct _NexoraSharedXInput {
     uint32_t magic;              /* 0x4E585241 ("NXRA") */
     uint16_t version;            /* 1 */
     uint8_t  virtualPadPlugged;  /* 1 = report Xbox 360 pad connected, 0 = unplugged */
-    uint8_t  inputActive;        /* 1 = phone actively streaming, 0 = zero all inputs */
+    uint8_t  inputActive;        /* 1 = XInput controller mode active, 0 = zero XInput */
     uint64_t updatedUnixMs;      /* UTC epoch milliseconds from macOS Companion */
     uint32_t packetNumber;       /* Monotonic XInput packet number */
     uint16_t buttons;            /* XInput wButtons bitmask (+ 0x0400 Guide) */
@@ -97,7 +145,7 @@ typedef struct _NexoraSharedXInput {
     int16_t  thumbLY;            /* -32768..32767 */
     int16_t  thumbRX;            /* -32768..32767 */
     int16_t  thumbRY;            /* -32768..32767 */
-    uint8_t  reserved[32];       /* Pad to 64 bytes */
+    uint8_t  reserved[32];       /* [0]=kmActive, [1..21]=slotVkCodes */
 } NexoraSharedXInput;
 
 typedef struct _NexoraSharedRumble {
@@ -122,6 +170,8 @@ __declspec(dllimport) DWORD __stdcall SetFilePointer(
     HANDLE hFile, int32_t lDistanceToMove, int32_t* lpDistanceToMoveHigh, DWORD dwMoveMethod);
 __declspec(dllimport) BOOL __stdcall CloseHandle(HANDLE hObject);
 __declspec(dllimport) void __stdcall GetSystemTimeAsFileTime(FILETIME* lpSystemTimeAsFileTime);
+__declspec(dllimport) UINT __stdcall SendInput(UINT cInputs, INPUT_X64* pInputs, int cbSize);
+__declspec(dllimport) UINT __stdcall MapVirtualKeyA(UINT uCode, UINT uMapType);
 
 static BOOL g_enabled = 1;
 static HANDLE g_stateHandle = INVALID_HANDLE_VALUE;
@@ -130,6 +180,43 @@ static HANDLE g_proofHandle = INVALID_HANDLE_VALUE;
 static uint32_t g_rumbleSeq = 0;
 static uint32_t g_getStateCalls = 0;
 static uint32_t g_getCapsCalls = 0;
+
+/* In-process Win32 Keyboard & Mouse tracking state (zero macOS Accessibility permissions needed!) */
+static uint8_t  g_heldVk[256] = {0};
+static uint8_t  g_heldMouseLeft = 0;
+static uint8_t  g_heldMouseRight = 0;
+static uint8_t  g_heldMouseMid = 0;
+static uint8_t  g_scrollUpLatch = 0;
+static uint8_t  g_scrollDownLatch = 0;
+static uint8_t  g_anyKmHeld = 0;
+static uint64_t g_lastKmTickMs = 0;
+static int32_t  g_subpixelRx = 0;
+static int32_t  g_subpixelRy = 0;
+
+/* Default 21 slot VK codes if companion didn't populate reserved[1..21] */
+static const uint8_t DEFAULT_SLOT_VKS[21] = {
+    0x57, /* 0: MOVE_UP -> W */
+    0x53, /* 1: MOVE_DOWN -> S */
+    0x41, /* 2: MOVE_LEFT -> A */
+    0x44, /* 3: MOVE_RIGHT -> D */
+    0x20, /* 4: A -> SPACE */
+    0xA2, /* 5: B -> LEFT_CTRL */
+    0x01, /* 6: X -> MOUSE_LEFT */
+    0x52, /* 7: Y -> R */
+    0xA4, /* 8: L1 -> LEFT_ALT */
+    0x02, /* 9: R1 -> MOUSE_RIGHT */
+    0x51, /* 10: L2 -> Q */
+    0x45, /* 11: R2 -> E */
+    0xA0, /* 12: L3 -> LEFT_SHIFT */
+    0x46, /* 13: R3 -> F */
+    0xFE, /* 14: DPAD_UP -> SCROLL_UP */
+    0xFF, /* 15: DPAD_DOWN -> SCROLL_DOWN */
+    0x56, /* 16: DPAD_LEFT -> V */
+    0x48, /* 17: DPAD_RIGHT -> H */
+    0x1B, /* 18: START -> ESCAPE */
+    0x09, /* 19: SELECT -> TAB */
+    0x43  /* 20: HOME -> C */
+};
 
 typedef struct _NexoraGameProof {
     uint32_t magic;        /* 0x4E585256 ("NXRV") */
@@ -143,6 +230,155 @@ typedef struct _NexoraGameProof {
     int16_t  lastRX;
     int16_t  lastRY;
 } NexoraGameProof;
+
+static void mem_zero(void* ptr, uint32_t len) {
+    uint8_t* p = (uint8_t*)ptr;
+    for (uint32_t i = 0; i < len; i++) p[i] = 0;
+}
+
+static void send_win_key(uint8_t vk, uint8_t down) {
+    if (vk < 0x08 || vk >= 0xF0) return;
+    if (g_heldVk[vk] == down) return;
+    g_heldVk[vk] = down;
+
+    INPUT_X64 inp;
+    mem_zero(&inp, sizeof(inp));
+    inp.type = INPUT_KEYBOARD;
+    inp.u.ki.wVk = (uint16_t)vk;
+    inp.u.ki.wScan = (uint16_t)MapVirtualKeyA((UINT)vk, 0U);
+    inp.u.ki.dwFlags = (inp.u.ki.wScan ? KEYEVENTF_SCANCODE : 0U) | (down ? 0U : KEYEVENTF_KEYUP);
+    SendInput(1U, &inp, (int)sizeof(INPUT_X64));
+}
+
+static void send_win_mouse_btn(int btn, uint8_t down) {
+    INPUT_X64 inp;
+    mem_zero(&inp, sizeof(inp));
+    inp.type = INPUT_MOUSE;
+    if (btn == 1) {
+        if (g_heldMouseLeft == down) return;
+        g_heldMouseLeft = down;
+        inp.u.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+    } else if (btn == 2) {
+        if (g_heldMouseRight == down) return;
+        g_heldMouseRight = down;
+        inp.u.mi.dwFlags = down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+    } else {
+        if (g_heldMouseMid == down) return;
+        g_heldMouseMid = down;
+        inp.u.mi.dwFlags = down ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_MIDDLEUP;
+    }
+    SendInput(1U, &inp, (int)sizeof(INPUT_X64));
+}
+
+static void send_win_wheel(int32_t wheelDelta) {
+    INPUT_X64 inp;
+    mem_zero(&inp, sizeof(inp));
+    inp.type = INPUT_MOUSE;
+    inp.u.mi.mouseData = (uint32_t)wheelDelta;
+    inp.u.mi.dwFlags = MOUSEEVENTF_WHEEL;
+    SendInput(1U, &inp, (int)sizeof(INPUT_X64));
+}
+
+static void release_all_km_inputs(void) {
+    if (!g_anyKmHeld) return;
+    for (int vk = 8; vk < 240; vk++) {
+        if (g_heldVk[vk]) send_win_key((uint8_t)vk, 0);
+    }
+    if (g_heldMouseLeft) send_win_mouse_btn(1, 0);
+    if (g_heldMouseRight) send_win_mouse_btn(2, 0);
+    if (g_heldMouseMid) send_win_mouse_btn(3, 0);
+    g_scrollUpLatch = 0;
+    g_scrollDownLatch = 0;
+    g_subpixelRx = 0;
+    g_subpixelRy = 0;
+    g_anyKmHeld = 0;
+}
+
+static void inject_win32_km_from_shared(const NexoraSharedXInput* s, uint64_t nowMs) {
+    uint8_t slotOn[21];
+    slotOn[0]  = (s->thumbLY > 10500) ? 1 : 0;
+    slotOn[1]  = (s->thumbLY < -10500) ? 1 : 0;
+    slotOn[2]  = (s->thumbLX < -10500) ? 1 : 0;
+    slotOn[3]  = (s->thumbLX > 10500) ? 1 : 0;
+    slotOn[4]  = (s->buttons & 0x1000U) ? 1 : 0; /* A */
+    slotOn[5]  = (s->buttons & 0x2000U) ? 1 : 0; /* B */
+    slotOn[6]  = (s->buttons & 0x4000U) ? 1 : 0; /* X */
+    slotOn[7]  = (s->buttons & 0x8000U) ? 1 : 0; /* Y */
+    slotOn[8]  = (s->buttons & 0x0100U) ? 1 : 0; /* L1 */
+    slotOn[9]  = (s->buttons & 0x0200U) ? 1 : 0; /* R1 */
+    slotOn[10] = (s->leftTrigger >= 90U) ? 1 : 0; /* L2 */
+    slotOn[11] = (s->rightTrigger >= 90U) ? 1 : 0; /* R2 */
+    slotOn[12] = (s->buttons & 0x0040U) ? 1 : 0; /* L3 */
+    slotOn[13] = (s->buttons & 0x0080U) ? 1 : 0; /* R3 */
+    slotOn[14] = (s->buttons & 0x0001U) ? 1 : 0; /* DPAD_UP */
+    slotOn[15] = (s->buttons & 0x0002U) ? 1 : 0; /* DPAD_DOWN */
+    slotOn[16] = (s->buttons & 0x0004U) ? 1 : 0; /* DPAD_LEFT */
+    slotOn[17] = (s->buttons & 0x0008U) ? 1 : 0; /* DPAD_RIGHT */
+    slotOn[18] = (s->buttons & 0x0010U) ? 1 : 0; /* START */
+    slotOn[19] = (s->buttons & 0x0020U) ? 1 : 0; /* SELECT */
+    slotOn[20] = (s->buttons & 0x0400U) ? 1 : 0; /* HOME */
+
+    uint8_t wantVk[256];
+    mem_zero(wantVk, sizeof(wantVk));
+    uint8_t wantML = 0, wantMR = 0, wantMM = 0, wantSU = 0, wantSD = 0;
+
+    int hasCustomTable = (s->reserved[1] != 0 || s->reserved[5] != 0);
+    for (int i = 0; i < 21; i++) {
+        if (!slotOn[i]) continue;
+        uint8_t code = hasCustomTable ? s->reserved[1 + i] : DEFAULT_SLOT_VKS[i];
+        if (code == 0x01) wantML = 1;
+        else if (code == 0x02) wantMR = 1;
+        else if (code == 0x04) wantMM = 1;
+        else if (code == 0xFE) wantSU = 1;
+        else if (code == 0xFF) wantSD = 1;
+        else if (code >= 0x08 && code < 0xF0) wantVk[code] = 1;
+    }
+
+    uint8_t anyActive = wantML | wantMR | wantMM;
+    for (int vk = 8; vk < 240; vk++) {
+        if (wantVk[vk]) anyActive = 1;
+        if (wantVk[vk] != g_heldVk[vk]) send_win_key((uint8_t)vk, wantVk[vk]);
+    }
+    send_win_mouse_btn(1, wantML);
+    send_win_mouse_btn(2, wantMR);
+    send_win_mouse_btn(3, wantMM);
+
+    if (wantSU && !g_scrollUpLatch) send_win_wheel(120);
+    g_scrollUpLatch = wantSU;
+    if (wantSD && !g_scrollDownLatch) send_win_wheel(-120);
+    g_scrollDownLatch = wantSD;
+    if (anyActive) g_anyKmHeld = 1;
+
+    /* Frame-rate independent relative 3D RawInput mouse movement from Right Stick / Touch-Swipe Camera */
+    uint64_t dtMs = (g_lastKmTickMs == 0 || nowMs <= g_lastKmTickMs) ? 16ULL : (nowMs - g_lastKmTickMs);
+    if (dtMs > 50ULL) dtMs = 50ULL;
+    g_lastKmTickMs = nowMs;
+
+    int32_t rx = (int32_t)s->thumbRX;
+    int32_t ry = (int32_t)s->thumbRY;
+    if (rx > 400 || rx < -400 || ry > 400 || ry < -400) {
+        /* At full deflection (32767) and 16ms frame: 32767 * 16 * 26 / 32767 / 16 = ~26 px/frame (~1600 px/sec) */
+        g_subpixelRx += rx * (int32_t)dtMs * 26;
+        g_subpixelRy += (-ry) * (int32_t)dtMs * 26;
+        int32_t divisor = 32767 * 16;
+        int32_t mdx = g_subpixelRx / divisor;
+        int32_t mdy = g_subpixelRy / divisor;
+        if (mdx != 0 || mdy != 0) {
+            g_subpixelRx -= mdx * divisor;
+            g_subpixelRy -= mdy * divisor;
+            INPUT_X64 minp;
+            mem_zero(&minp, sizeof(minp));
+            minp.type = INPUT_MOUSE;
+            minp.u.mi.dx = mdx;
+            minp.u.mi.dy = mdy;
+            minp.u.mi.dwFlags = MOUSEEVENTF_MOVE;
+            SendInput(1U, &minp, (int)sizeof(INPUT_X64));
+        }
+    } else {
+        g_subpixelRx = 0;
+        g_subpixelRy = 0;
+    }
+}
 
 static void write_game_proof(const XINPUT_GAMEPAD* gp) {
     if (g_proofHandle == INVALID_HANDLE_VALUE) {
@@ -224,6 +460,7 @@ static int read_shared_state(NexoraSharedXInput* out) {
 BOOL __stdcall DllMain(HANDLE hInst, DWORD reason, void* reserved) {
     (void)hInst; (void)reserved;
     if (reason == 0 /* DLL_PROCESS_DETACH */) {
+        release_all_km_inputs();
         if (g_stateHandle != INVALID_HANDLE_VALUE) {
             CloseHandle(g_stateHandle);
             g_stateHandle = INVALID_HANDLE_VALUE;
@@ -248,18 +485,35 @@ static DWORD read_xinput_internal(DWORD dwUserIndex, XINPUT_STATE* pState, WORD 
 
     NexoraSharedXInput shared;
     if (!read_shared_state(&shared)) {
+        release_all_km_inputs();
         return ERROR_DEVICE_NOT_CONNECTED;
     }
     if (!shared.virtualPadPlugged) {
+        release_all_km_inputs();
         return ERROR_DEVICE_NOT_CONNECTED;
     }
 
     pState->dwPacketNumber = shared.packetNumber;
     g_getStateCalls++;
     uint64_t nowMs = current_unix_ms();
-    /* Fail-safe: zero all buttons/axes if companion deactivated input or stopped heartbeat > 2000ms */
-    if (!g_enabled || !shared.inputActive ||
-        (nowMs > shared.updatedUnixMs && (nowMs - shared.updatedUnixMs) > 2000ULL)) {
+    int isFresh = !(nowMs > shared.updatedUnixMs && (nowMs - shared.updatedUnixMs) > 2000ULL);
+
+    /* In-process Win32 Keyboard & Mouse Mode for PC-keyboard-only CrossOver games (like Iblis 3)! */
+    if (shared.reserved[0] == 1U) {
+        if (g_enabled && isFresh) {
+            inject_win32_km_from_shared(&shared, nowMs);
+        } else {
+            release_all_km_inputs();
+        }
+        if ((g_getStateCalls & 0x0FU) == 1U) {
+            write_game_proof(&pState->Gamepad);
+        }
+        return ERROR_SUCCESS;
+    } else {
+        release_all_km_inputs();
+    }
+
+    if (!g_enabled || !shared.inputActive || !isFresh) {
         if ((g_getStateCalls & 0x1FU) == 1U) {
             write_game_proof(&pState->Gamepad);
         }
@@ -342,6 +596,7 @@ DWORD __stdcall NexoraXInputGetCapabilities(DWORD dwUserIndex, DWORD dwFlags, XI
 
 void __stdcall NexoraXInputEnable(BOOL enable) {
     g_enabled = enable ? 1 : 0;
+    if (!g_enabled) release_all_km_inputs();
 }
 
 DWORD __stdcall NexoraXInputGetDSoundAudioDeviceGuids(DWORD dwUserIndex, GUID* pRenderGuid, GUID* pCaptureGuid) {

@@ -31,6 +31,7 @@ def main() -> None:
             "--target=x86_64-pc-windows-msvc",
             "-c",
             "-O2",
+            "-fno-builtin",
             "-fno-asynchronous-unwind-tables",
             "-fno-stack-protector",
             "-mno-stack-arg-probe",
@@ -50,7 +51,11 @@ def main() -> None:
             "SetFilePointer",
             "CloseHandle",
             "GetSystemTimeAsFileTime",
-        ]
+        ],
+        "USER32.dll": [
+            "SendInput",
+            "MapVirtualKeyA",
+        ],
     }
 
     dll_variants = [
