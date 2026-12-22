@@ -244,56 +244,63 @@ public struct CompanionMainView: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
+                        Button("Choose Folder...") { vm.pickAndEnableCustomGameFolder() }
+                            .controlSize(.mini)
                         Button("Refresh List") { vm.refreshCrossOverTargets() }
                             .controlSize(.mini)
                     }
 
                     if vm.crossoverTargets.isEmpty {
-                        Text("No CrossOver games found yet. Install a game in CrossOver first, then click Refresh List.")
+                        Text("No CrossOver games found yet. Install a game in CrossOver or click Choose Folder.")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(vm.crossoverTargets) { target in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 6) {
-                                        Text(target.displayName)
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(.white)
-                                        Text(target.isBridgeInstalled ? "Ready to Play" : "Setup Needed")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .padding(.horizontal, 7)
-                                            .padding(.vertical, 2)
-                                            .background((target.isBridgeInstalled ? emerald : amber).opacity(0.22), in: Capsule())
-                                            .foregroundStyle(target.isBridgeInstalled ? emerald : amber)
-                                    }
-                                    Text(
-                                        target.isBridgeInstalled
-                                            ? "Controller support is active for this game"
-                                            : "Click Enable Controller once before playing"
-                                    )
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                }
-                                Spacer()
-                                Button(target.isBridgeInstalled ? "Turn Off" : "Enable Controller") {
-                                    vm.toggleBridgeInstallation(for: target)
-                                }
-                                .controlSize(.small)
+                        ScrollView {
+                            VStack(spacing: 6) {
+                                ForEach(vm.crossoverTargets) { target in
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            HStack(spacing: 6) {
+                                                Text(target.displayName)
+                                                    .font(.system(size: 13, weight: .bold))
+                                                    .foregroundStyle(.white)
+                                                Text(target.isBridgeInstalled ? "Ready to Play" : "Setup Needed")
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .padding(.horizontal, 7)
+                                                    .padding(.vertical, 2)
+                                                    .background((target.isBridgeInstalled ? emerald : amber).opacity(0.22), in: Capsule())
+                                                    .foregroundStyle(target.isBridgeInstalled ? emerald : amber)
+                                            }
+                                            Text(
+                                                target.isBridgeInstalled
+                                                    ? "Controller ready (use Keyboard & Mouse if game is PC-keyboard only)"
+                                                    : "Click Enable Controller once before playing"
+                                            )
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                        }
+                                        Spacer()
+                                        Button(target.isBridgeInstalled ? "Turn Off" : "Enable Controller") {
+                                            vm.toggleBridgeInstallation(for: target)
+                                        }
+                                        .controlSize(.small)
 
-                                if target.gameExecutablePath != nil {
-                                    Button("Play Game") {
-                                        vm.launchGameInCrossOver(target)
+                                        if target.gameExecutablePath != nil {
+                                            Button("Play Game") {
+                                                vm.launchGameInCrossOver(target)
+                                            }
+                                            .controlSize(.small)
+                                            .buttonStyle(.borderedProminent)
+                                            .tint(violet)
+                                        }
                                     }
-                                    .controlSize(.small)
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(violet)
+                                    .padding(9)
+                                    .background(cardElevated, in: RoundedRectangle(cornerRadius: 9))
                                 }
                             }
-                            .padding(9)
-                            .background(cardElevated, in: RoundedRectangle(cornerRadius: 9))
                         }
+                        .frame(maxHeight: 175)
                     }
                 }
             } else {

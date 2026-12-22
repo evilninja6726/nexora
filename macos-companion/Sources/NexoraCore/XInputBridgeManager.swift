@@ -163,64 +163,138 @@ public final class XInputBridgeManager: @unchecked Sendable {
         return nil
     }
 
+    private static func isNexoraDll(at url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url), data.count < 32_768 else {
+            return false
+        }
+        return data.range(of: Data("xinput_state.bin".utf8)) != nil
+    }
+
+    private static func isBridgeActive(in dir: URL) -> Bool {
+        isNexoraDll(at: dir.appendingPathComponent("xinput1_3.dll")) &&
+        isNexoraDll(at: dir.appendingPathComponent("xinput1_4.dll"))
+    }
+
+    private static func findGameBinaryAndExe(in gameRoot: URL) -> (binDir: URL, exeURL: URL?) {
+        let fm = FileManager.default
+        let candidateBinDirs: [URL] = [
+            gameRoot.appendingPathComponent("Binaries/Win64", isDirectory: true),
+            gameRoot.appendingPathComponent("Engine/Binaries/Win64", isDirectory: true),
+        ]
+        for dir in candidateBinDirs where fm.fileExists(atPath: dir.path) {
+            let exe = findPrimaryExe(in: gameRoot) ?? findPrimaryExe(in: dir)
+            return (dir, exe)
+        }
+        // Check 1-level nested subfolder (e.g. "Tomb Raider GOTY/Tomb Raider/TombRaider.exe")
+        if let children = try? fm.contentsOfDirectory(at: gameRoot, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
+            for child in children {
+                let win64 = child.appendingPathComponent("Binaries/Win64", isDirectory: true)
+                if fm.fileExists(atPath: win64.path) {
+                    return (win64, findPrimaryExe(in: win64) ?? findPrimaryExe(in: gameRoot))
+                }
+                if let exe = findPrimaryExe(in: child) {
+                    return (child, exe)
+                }
+            }
+        }
+        return (gameRoot, findPrimaryExe(in: gameRoot))
+    }
+
+    private static func findPrimaryExe(in dir: URL) -> URL? {
+        guard let items = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return nil }
+        let ignored = ["unins", "crash", "dxsetup", "prereq", "redist", "fixer", "unitycrash"]
+        let exes = items.filter { name in
+            let low = name.lowercased()
+            guard low.hasSuffix(".exe") else { return false }
+            return !ignored.contains(where: { low.contains($0) })
+        }.sorted()
+        return exes.first.map { dir.appendingPathComponent($0) }
+    }
+
     public static func discoverCrossOverTargets() -> [CrossOverTarget] {
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
         let bottlesRoot = home.appendingPathComponent("Library/Application Support/CrossOver/Bottles", isDirectory: true)
-        guard let bottleNames = try? fm.contentsOfDirectory(atPath: bottlesRoot.path) else {
-            return []
-        }
+        let bottleNames = (try? fm.contentsOfDirectory(atPath: bottlesRoot.path))?.sorted().filter { !$0.hasPrefix(".") } ?? []
 
-        let gamesSearchRoots = [
-            home.appendingPathComponent("personal/games", isDirectory: true),
-            home.appendingPathComponent("Games", isDirectory: true),
-        ]
+        var bottleURLs: [URL] = []
+        for name in bottleNames {
+            let url = bottlesRoot.appendingPathComponent(name, isDirectory: true)
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+                bottleURLs.append(url)
+            }
+        }
+        guard let defaultBottle = bottleURLs.first else { return [] }
 
         var targets: [CrossOverTarget] = []
-        for name in bottleNames.sorted() where !name.hasPrefix(".") {
-            let bottleURL = bottlesRoot.appendingPathComponent(name, isDirectory: true)
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: bottleURL.path, isDirectory: &isDir), isDir.boolValue else { continue }
+        var seenGameDirs: Set<String> = []
 
-            var matchedBinDir: URL?
-            var matchedExe: URL?
-            for root in gamesSearchRoots {
-                let candidateGameRoot = root.appendingPathComponent(name, isDirectory: true)
-                let win64 = candidateGameRoot.appendingPathComponent("Binaries/Win64", isDirectory: true)
-                if fm.fileExists(atPath: win64.path) {
-                    matchedBinDir = win64
-                    if let items = try? fm.contentsOfDirectory(atPath: win64.path),
-                       let exeName = items.first(where: { $0.lowercased().hasSuffix(".exe") }) {
-                        matchedExe = win64.appendingPathComponent(exeName)
-                    }
-                    break
-                } else if fm.fileExists(atPath: candidateGameRoot.path) {
-                    matchedBinDir = candidateGameRoot
-                    if let items = try? fm.contentsOfDirectory(atPath: candidateGameRoot.path),
-                       let exeName = items.first(where: { $0.lowercased().hasSuffix(".exe") }) {
-                        matchedExe = candidateGameRoot.appendingPathComponent(exeName)
-                    }
-                    break
-                }
-            }
-
-            let markerInSys32 = bottleURL.appendingPathComponent("drive_c/windows/system32/nexora_xinput.installed")
-            let markerInGame = matchedBinDir?.appendingPathComponent("nexora_xinput.installed")
-            let installed = fm.fileExists(atPath: markerInSys32.path) ||
-                (markerInGame.map { fm.fileExists(atPath: $0.path) } ?? false)
-
+        // 1. Add CrossOver Bottles themselves (verifying actual NEXORA DLL signature in system32!)
+        for bottleURL in bottleURLs {
+            let name = bottleURL.lastPathComponent
+            let sys32 = bottleURL.appendingPathComponent("drive_c/windows/system32", isDirectory: true)
+            let installed = isBridgeActive(in: sys32)
             targets.append(
                 CrossOverTarget(
-                    id: name,
-                    displayName: name,
+                    id: "bottle-\(name)",
+                    displayName: "\(name) (CrossOver Bottle)",
                     bottlePath: bottleURL,
-                    gameBinariesPath: matchedBinDir,
-                    gameExecutablePath: matchedExe,
+                    gameBinariesPath: nil,
+                    gameExecutablePath: nil,
                     isBridgeInstalled: installed
                 )
             )
         }
+
+        // 2. Auto-scan all game folders inside ~/personal/games and ~/Games
+        let gamesSearchRoots = [
+            home.appendingPathComponent("personal/games", isDirectory: true),
+            home.appendingPathComponent("Games", isDirectory: true),
+        ]
+        for root in gamesSearchRoots {
+            guard let gameFolders = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else {
+                continue
+            }
+            for folder in gameFolders.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: folder.path, isDirectory: &isDir), isDir.boolValue else { continue }
+                let (binDir, exeURL) = findGameBinaryAndExe(in: folder)
+                guard exeURL != nil else { continue }
+                if seenGameDirs.contains(binDir.path) { continue }
+                seenGameDirs.insert(binDir.path)
+
+                let matchingBottle = bottleURLs.first { $0.lastPathComponent.caseInsensitiveCompare(folder.lastPathComponent) == .orderedSame } ?? defaultBottle
+                let sys32 = matchingBottle.appendingPathComponent("drive_c/windows/system32", isDirectory: true)
+                let installed = isBridgeActive(in: binDir) && isBridgeActive(in: sys32)
+
+                targets.append(
+                    CrossOverTarget(
+                        id: "game-\(folder.lastPathComponent)",
+                        displayName: folder.lastPathComponent,
+                        bottlePath: matchingBottle,
+                        gameBinariesPath: binDir,
+                        gameExecutablePath: exeURL,
+                        isBridgeInstalled: installed
+                    )
+                )
+            }
+        }
         return targets
+    }
+
+    public static func installBridgeIntoCustomFolder(_ folderURL: URL) throws -> String {
+        guard let dllDir = locateBundledDllDirectory() else {
+            throw NSError(domain: "NEXORA", code: 1, userInfo: [NSLocalizedDescriptionKey: "Bundled controller files not found."])
+        }
+        let (binDir, _) = findGameBinaryAndExe(in: folderURL)
+        let dllNames = ["xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll"]
+        try deployDllSet(from: dllDir, to: binDir, dllNames: dllNames)
+        // Also repair all CrossOver bottles' system32 in case DirectX overwrote xinput1_3.dll
+        for target in discoverCrossOverTargets() where target.id.hasPrefix("bottle-") {
+            try? installBridge(into: target, dllSourceDir: dllDir)
+        }
+        return folderURL.lastPathComponent
     }
 
     public static func installBridge(into target: CrossOverTarget, dllSourceDir: URL) throws {
@@ -271,7 +345,6 @@ public final class XInputBridgeManager: @unchecked Sendable {
     private static func deployDllSet(from srcDir: URL, to destDir: URL, dllNames: [String]) throws {
         let fm = FileManager.default
         let marker = destDir.appendingPathComponent("nexora_xinput.installed")
-        let alreadyInstalled = fm.fileExists(atPath: marker.path)
 
         for name in dllNames {
             let src = srcDir.appendingPathComponent(name)
@@ -279,10 +352,13 @@ public final class XInputBridgeManager: @unchecked Sendable {
             let dst = destDir.appendingPathComponent(name)
             let bak = destDir.appendingPathComponent("\(name).nexora.bak")
 
-            if fm.fileExists(atPath: dst.path) && !alreadyInstalled && !fm.fileExists(atPath: bak.path) {
-                try fm.moveItem(at: dst, to: bak)
-            } else if fm.fileExists(atPath: dst.path) {
-                try fm.removeItem(at: dst)
+            if fm.fileExists(atPath: dst.path) {
+                // Back up original non-NEXORA DLL if no backup exists yet
+                if !isNexoraDll(at: dst) && !fm.fileExists(atPath: bak.path) {
+                    try fm.moveItem(at: dst, to: bak)
+                } else {
+                    try fm.removeItem(at: dst)
+                }
             }
             try fm.copyItem(at: src, to: dst)
         }

@@ -13,7 +13,7 @@ No cables, no accounts, no subscriptions, and no complicated setup.
 Download the phone app plus the companion app for your computer:
 
 - **For Android Phone**: [**Download `NEXORA-Controller-v1.7.0.apk`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Controller-v1.7.0.apk) *(Android 8.0 or newer)*
-- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.7.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.7.0.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
+- **For Mac**: [**Download `NEXORA-Companion-macOS-v1.7.1.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-macOS-v1.7.1.zip) *(macOS 14 Sonoma or newer, Apple Silicon)*
 - **For Windows PC**: [**Download `NEXORA-Companion-Windows-v1.7.0.zip`**](https://github.com/evilninja6726/nexora/releases/latest/download/NEXORA-Companion-Windows-v1.7.0.zip) *(Windows 10 / Windows 11, 64-bit — no installation needed!)*
 - Or view all downloads on the [**Releases Page**](https://github.com/evilninja6726/nexora/releases/latest).
 

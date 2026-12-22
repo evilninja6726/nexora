@@ -70,6 +70,7 @@ public final class NexoraCompanionServer: @unchecked Sendable {
     private var trustedTokens: [String: Data] = [:]
     private var pairingPin: String
     private var inputMode: CompanionInputMode = .crossoverXInput
+    private var manualModeOverride: Bool = false
 
     private var activeSessionId: UInt32 = 0
     private var activeUdpKey: Data = Data()
@@ -203,6 +204,7 @@ public final class NexoraCompanionServer: @unchecked Sendable {
         releaseAllInputsImmediately()
         stateLock.lock()
         inputMode = mode
+        manualModeOverride = true
         let fd = activeTcpFd
         stateLock.unlock()
 
@@ -568,7 +570,9 @@ public final class NexoraCompanionServer: @unchecked Sendable {
                 stateLock.lock()
                 if activeSessionId == newSessionId {
                     activeClient?.activeProfileName = profileName
-                    inputMode = preferXInput ? .crossoverXInput : .keyboardMouse
+                    if !manualModeOverride || !preferXInput {
+                        inputMode = preferXInput ? .crossoverXInput : .keyboardMouse
+                    }
                 }
                 stateLock.unlock()
                 publishTelemetry()

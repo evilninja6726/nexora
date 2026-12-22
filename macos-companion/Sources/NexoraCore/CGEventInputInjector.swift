@@ -43,6 +43,13 @@ public struct MacCGEventSink: DesktopEventSink {
     public func postRelativeMouseDelta(dx: Int32, dy: Int32, heldButtons: Set<EmulatedMouseButton>) {
         guard dx != 0 || dy != 0 else { return }
         let loc = CGEvent(source: nil)?.location ?? .zero
+        let bounds = CGDisplayBounds(CGMainDisplayID())
+        let maxX = max(bounds.maxX - 1.0, 1.0)
+        let maxY = max(bounds.maxY - 1.0, 1.0)
+        let nextLoc = CGPoint(
+            x: min(max(loc.x + CGFloat(dx), 0.0), maxX),
+            y: min(max(loc.y + CGFloat(dy), 0.0), maxY)
+        )
         guard let src = CGEventSource(stateID: .hidSystemState) else { return }
         let (type, cgBtn): (CGEventType, CGMouseButton) = if heldButtons.contains(.left) {
             (.leftMouseDragged, .left)
@@ -51,7 +58,7 @@ public struct MacCGEventSink: DesktopEventSink {
         } else {
             (.mouseMoved, .left)
         }
-        guard let ev = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: loc, mouseButton: cgBtn) else {
+        guard let ev = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: nextLoc, mouseButton: cgBtn) else {
             return
         }
         ev.setIntegerValueField(.mouseEventDeltaX, value: Int64(dx))

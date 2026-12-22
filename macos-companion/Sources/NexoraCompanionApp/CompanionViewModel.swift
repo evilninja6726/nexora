@@ -72,6 +72,24 @@ public final class CompanionViewModel {
         crossoverTargets = XInputBridgeManager.discoverCrossOverTargets()
     }
 
+    public func pickAndEnableCustomGameFolder() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose a Game Folder to Enable Controller Support"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("personal/games")
+        if panel.runModal() == .OK, let folder = panel.url {
+            do {
+                let name = try XInputBridgeManager.installBridgeIntoCustomFolder(folder)
+                statusBanner = "Controller support enabled for \(name)! (If the game has no controller support built-in, switch to Keyboard & Mouse above.)"
+                refreshCrossOverTargets()
+            } catch {
+                statusBanner = "Could not update folder: \(error.localizedDescription)"
+            }
+        }
+    }
+
     public func toggleBridgeInstallation(for target: CrossOverTarget) {
         do {
             if target.isBridgeInstalled {
@@ -110,9 +128,7 @@ public final class CompanionViewModel {
         env["WINEPREFIX"] = target.bottlePath.path
         env["WINEDLLOVERRIDES"] = "xinput1_3,xinput1_4,xinput9_1_0=n,b"
         proc.environment = env
-        if let dir = target.gameBinariesPath {
-            proc.currentDirectoryURL = dir
-        }
+        proc.currentDirectoryURL = exe.deletingLastPathComponent()
         try? proc.run()
         statusBanner = "Starting \(target.displayName)..."
     }
