@@ -90,6 +90,8 @@ fun NexoraRootApp(
                 onNudgeZone = vm::nudgeZoneOffset,
                 onScaleZone = vm::updateZoneScale,
                 onScaleAllControls = vm::updateAllControlsScale,
+                onChangeJoystickSensitivity = vm::updateJoystickSensitivity,
+                onChangeCameraSensitivity = vm::updateCameraSensitivity,
                 onCommitZoneDrag = vm::commitZoneDrag,
                 onOpenCustomize = { vm.setCustomizationSheetOpen(true) },
                 onDisconnectOrHub = {

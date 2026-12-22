@@ -52,7 +52,7 @@ object StickProcessor {
             ResponseCurve.S_CURVE -> rescaled * rescaled * (3f - 2f * rescaled)
         }
 
-        val finalMag = (curved * config.sensitivity.coerceIn(0.25f, 2.50f)).coerceIn(0f, 1f)
+        val finalMag = (curved * config.sensitivity.coerceIn(0.10f, 4.00f)).coerceIn(0f, 1f)
         return StickVector(
             x = (unitX * finalMag).coerceIn(-1f, 1f),
             y = (unitY * finalMag).coerceIn(-1f, 1f),

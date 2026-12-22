@@ -16,7 +16,7 @@ class MultiTouchControllerEngineTest {
     @Test
     fun `supports simultaneous left stick right stick analog trigger and chorded action buttons`() {
         val engine = MultiTouchControllerEngine()
-        val profile = ControllerProfile.builtInPresets().first() // Layout 1 (dual sticks)
+        val profile = ControllerProfile.builtInPresets().first { it.id == "layout-1" }
         engine.updateViewport(2400f, 1080f, profile)
 
         val zones = ControllerLayoutMetrics.compute(2400f, 1080f, profile)
@@ -53,7 +53,9 @@ class MultiTouchControllerEngineTest {
     @Test
     fun `Layout 2 touch swipe camera moves camera on right screen drag and stops cleanly when thumb pauses`() {
         val engine = MultiTouchControllerEngine()
-        val touchProfile = ControllerProfile.builtInPresets()[1] // Layout 2 (TOUCH_SWIPE)
+        val touchProfile = ControllerProfile.builtInPresets().first() // Default Recommended (RajatLayout TOUCH_SWIPE)
+        assertEquals("recommended", touchProfile.id)
+        assertEquals("Recommended", touchProfile.name)
         assertEquals(RightLookMode.TOUCH_SWIPE, touchProfile.rightLookMode)
         engine.updateViewport(2400f, 1080f, touchProfile)
         val zones = engine.currentZones()
@@ -124,7 +126,7 @@ class MultiTouchControllerEngineTest {
 
     @Test
     fun `individual per control size scaling resizes single button or stick independently`() {
-        val base = ControllerProfile.builtInPresets().first()
+        val base = ControllerProfile.builtInPresets().first { it.id == "layout-1" }
         val zDefault = ControllerLayoutMetrics.compute(2400f, 1080f, base)
 
         val resized = base.copy(
@@ -141,6 +143,38 @@ class MultiTouchControllerEngineTest {
         assertTrue("Left stick grows while Right stick stays original size", zScaled.leftStickRadius > zDefault.leftStickRadius * 1.3f)
         assertEquals(zDefault.rightStickRadius, zScaled.rightStickRadius, 0.01f)
         assertTrue("R2 trigger grows independently", zScaled.r2Rect.width > zDefault.r2Rect.width * 1.4f)
+    }
+
+    @Test
+    fun `joystick and camera rotation sensitivity scale movement and camera speed accurately`() {
+        val engineLow = MultiTouchControllerEngine()
+        val engineHigh = MultiTouchControllerEngine()
+        val base = ControllerProfile.builtInPresets().first() // Recommended
+
+        val lowSens = base.copy(
+            leftStickConfig = base.leftStickConfig.copy(sensitivity = 0.40f),
+            rightStickConfig = base.rightStickConfig.copy(sensitivity = 0.40f),
+        )
+        val highSens = base.copy(
+            leftStickConfig = base.leftStickConfig.copy(sensitivity = 2.20f),
+            rightStickConfig = base.rightStickConfig.copy(sensitivity = 2.50f),
+        )
+
+        engineLow.updateViewport(1600f, 702f, lowSens)
+        engineHigh.updateViewport(1600f, 702f, highSens)
+        val z = engineLow.currentZones()
+
+        val events = listOf(
+            TouchPoint(1L, z.leftStickCenter.x, z.leftStickCenter.y, TouchPhase.DOWN, 1000L),
+            TouchPoint(1L, z.leftStickCenter.x + z.leftStickRadius * 0.4f, z.leftStickCenter.y, TouchPhase.MOVE, 1016L),
+            TouchPoint(2L, 1050f, 400f, TouchPhase.DOWN, 1000L),
+            TouchPoint(2L, 1068f, 390f, TouchPhase.MOVE, 1016L),
+        )
+        val outLow = engineLow.onTouchEvents(events).state
+        val outHigh = engineHigh.onTouchEvents(events).state
+
+        assertTrue("Higher joystick sensitivity produces stronger movement (${outHigh.leftStickX} vs ${outLow.leftStickX})", outHigh.leftStickX > outLow.leftStickX * 2.5f)
+        assertTrue("Higher camera sensitivity produces faster rotation (${outHigh.rightStickX} vs ${outLow.rightStickX})", outHigh.rightStickX > outLow.rightStickX * 2.5f)
     }
 
     @Test

@@ -159,8 +159,8 @@ fun CustomizationDialog(
                         containerColor = NexoraPalette.CardSurface,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)),
                     ) {
-                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Layouts & Buttons") })
-                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Sticks & Camera") })
+                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Layouts & Controls") })
+                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Sensitivity") })
                         Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Keyboard Mode") })
                     }
 
@@ -219,6 +219,22 @@ private fun LayoutAndProfilesTab(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SliderSetting(
+                title = "Camera Rotation Sensitivity: ${(active.rightStickConfig.sensitivity * 100).toInt()}%",
+                value = active.rightStickConfig.sensitivity.coerceIn(0.10f, 4.00f),
+                range = 0.10f..4.00f,
+                onChange = { v ->
+                    onUpdateProfile { it.copy(rightStickConfig = it.rightStickConfig.copy(sensitivity = v)) }
+                },
+            )
+            SliderSetting(
+                title = "Joystick Sensitivity (Movement): ${(active.leftStickConfig.sensitivity * 100).toInt()}%",
+                value = active.leftStickConfig.sensitivity.coerceIn(0.10f, 3.00f),
+                range = 0.10f..3.00f,
+                onChange = { v ->
+                    onUpdateProfile { it.copy(leftStickConfig = it.leftStickConfig.copy(sensitivity = v)) }
+                },
+            )
             SliderSetting(
                 title = "All Buttons Size: ${(active.buttonScale * 100).toInt()}%",
                 value = active.buttonScale,
@@ -436,22 +452,41 @@ private fun StickTuningTab(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         StickColumnEditor(
-            title = "Left Stick (Movement)",
+            title = "Joystick Sensitivity (Movement)",
             config = active.leftStickConfig,
             showRestZoneAndFeel = true,
-            speedLabel = "Stick Speed",
+            speedLabel = "Joystick Sensitivity",
+            maxSensitivity = 3.00f,
+            verticalMultiplier = null,
+            onVerticalMultiplierChange = {},
+            onResetSensitivity = {
+                onUpdateProfile { it.copy(leftStickConfig = it.leftStickConfig.copy(sensitivity = 1.0f)) }
+            },
             onChange = { cfg -> onUpdateProfile { it.copy(leftStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
         )
         StickColumnEditor(
             title = if (active.rightLookMode == RightLookMode.TOUCH_SWIPE) {
-                "Right Touch Screen (Camera Look)"
+                "Camera Rotation Sensitivity (Touch Screen)"
             } else {
-                "Right Stick (Camera & Aiming)"
+                "Camera Rotation Sensitivity (Right Stick)"
             },
             config = active.rightStickConfig,
             showRestZoneAndFeel = active.rightLookMode == RightLookMode.JOYSTICK,
-            speedLabel = if (active.rightLookMode == RightLookMode.TOUCH_SWIPE) "Camera Swipe Speed" else "Stick Speed",
+            speedLabel = "Camera Sensitivity",
+            maxSensitivity = 4.00f,
+            verticalMultiplier = active.cameraVerticalMultiplier,
+            onVerticalMultiplierChange = { vm ->
+                onUpdateProfile { it.copy(cameraVerticalMultiplier = vm) }
+            },
+            onResetSensitivity = {
+                onUpdateProfile {
+                    it.copy(
+                        rightStickConfig = it.rightStickConfig.copy(sensitivity = 1.0f),
+                        cameraVerticalMultiplier = 1.0f,
+                    )
+                }
+            },
             onChange = { cfg -> onUpdateProfile { it.copy(rightStickConfig = cfg) } },
             modifier = Modifier.weight(1f),
         )
@@ -464,6 +499,10 @@ private fun StickColumnEditor(
     config: JoystickConfig,
     showRestZoneAndFeel: Boolean,
     speedLabel: String,
+    maxSensitivity: Float,
+    verticalMultiplier: Float?,
+    onVerticalMultiplierChange: (Float) -> Unit,
+    onResetSensitivity: () -> Unit,
     onChange: (JoystickConfig) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -477,13 +516,32 @@ private fun StickColumnEditor(
             modifier = Modifier.padding(14.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NexoraPalette.CyberCyan)
+                OutlinedButton(
+                    onClick = onResetSensitivity,
+                ) {
+                    Text("Reset 100%", fontSize = 11.sp)
+                }
+            }
             SliderSetting(
-                title = "$speedLabel: ${"%.1f".format(config.sensitivity)}x",
-                value = config.sensitivity,
-                range = 0.35f..2.20f,
+                title = "$speedLabel: ${(config.sensitivity * 100).toInt()}%",
+                value = config.sensitivity.coerceIn(0.10f, maxSensitivity),
+                range = 0.10f..maxSensitivity,
                 onChange = { onChange(config.copy(sensitivity = it)) },
             )
+            if (verticalMultiplier != null) {
+                SliderSetting(
+                    title = "Vertical (Up / Down) Camera Sensitivity: ${(verticalMultiplier * 100).toInt()}%",
+                    value = verticalMultiplier.coerceIn(0.25f, 2.00f),
+                    range = 0.25f..2.00f,
+                    onChange = onVerticalMultiplierChange,
+                )
+            }
             if (showRestZoneAndFeel) {
                 SliderSetting(
                     title = "Center Rest Zone: ${(config.deadZone * 100).toInt()}% (stops accidental movement)",
@@ -503,7 +561,7 @@ private fun StickColumnEditor(
                 }
             } else {
                 Text(
-                    text = "Touch and drag anywhere on the right side of the screen to look around smoothly.",
+                    text = "Tip: You can also tap the Speed icon in the top bar while playing to adjust joystick & camera sensitivity live.",
                     fontSize = 12.sp,
                     color = NexoraPalette.TextSecondary,
                 )

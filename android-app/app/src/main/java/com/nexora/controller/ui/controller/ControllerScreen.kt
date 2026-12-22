@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +86,8 @@ fun ControllerScreen(
     onNudgeZone: (ControlZoneId, Float, Float) -> Unit,
     onScaleZone: (ControlZoneId, Float) -> Unit = { _, _ -> },
     onScaleAllControls: (Float) -> Unit = {},
+    onChangeJoystickSensitivity: (Float) -> Unit = {},
+    onChangeCameraSensitivity: (Float) -> Unit = {},
     onCommitZoneDrag: () -> Unit = {},
     onOpenCustomize: () -> Unit,
     onDisconnectOrHub: () -> Unit,
@@ -93,6 +96,7 @@ fun ControllerScreen(
     var viewportWidth by remember { mutableFloatStateOf(0f) }
     var viewportHeight by remember { mutableFloatStateOf(0f) }
     var selectedEditZone by remember(profile.id) { mutableStateOf<ControlZoneId?>(null) }
+    var isSensitivityBarOpen by remember { mutableStateOf(false) }
 
     val currentProfileState = rememberUpdatedState(profile)
     val onSnapshotState = rememberUpdatedState(onSnapshotChanged)
@@ -422,10 +426,20 @@ fun ControllerScreen(
                         )
                     } else {
                         HudIconAction(
+                            icon = Icons.Default.Speed,
+                            tint = if (isSensitivityBarOpen) NexoraPalette.EmeraldReady else NexoraPalette.CyberCyan,
+                            contentDesc = "Sensitivity",
+                            onClick = { isSensitivityBarOpen = !isSensitivityBarOpen },
+                        )
+
+                        HudIconAction(
                             icon = Icons.Default.OpenWith,
                             tint = NexoraPalette.TextSecondary,
                             contentDesc = "Move & Resize Controls",
-                            onClick = onToggleLayoutEdit,
+                            onClick = {
+                                isSensitivityBarOpen = false
+                                onToggleLayoutEdit()
+                            },
                         )
                     }
 
@@ -442,6 +456,107 @@ fun ControllerScreen(
                         contentDesc = "Disconnect or Exit",
                         onClick = onDisconnectOrHub,
                     )
+                }
+            }
+
+            // Live On-Screen Sensitivity Bar (adjust Joystick & Camera Sensitivity while playing!)
+            if (isSensitivityBarOpen && !isLayoutEditMode) {
+                val joySens = profile.leftStickConfig.sensitivity.coerceIn(0.10f, 3.00f)
+                val camSens = profile.rightStickConfig.sensitivity.coerceIn(0.10f, 4.00f)
+
+                Surface(
+                    color = NexoraPalette.CardSurface.copy(alpha = 0.94f),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, NexoraPalette.CyberCyan.copy(alpha = 0.70f)),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Joystick: ${(joySens * 100).toInt()}%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.width(96.dp),
+                            )
+                            HudIconAction(
+                                icon = Icons.Default.Remove,
+                                tint = NexoraPalette.CyberCyan,
+                                contentDesc = "Lower Joystick Sensitivity",
+                                onClick = {
+                                    onChangeJoystickSensitivity((joySens - 0.10f).coerceIn(0.10f, 3.00f))
+                                    onCommitZoneDrag()
+                                },
+                            )
+                            Slider(
+                                value = joySens,
+                                onValueChange = onChangeJoystickSensitivity,
+                                onValueChangeFinished = onCommitZoneDrag,
+                                valueRange = 0.10f..3.00f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = NexoraPalette.CyberCyan,
+                                    activeTrackColor = NexoraPalette.CyberCyan,
+                                ),
+                                modifier = Modifier.width(150.dp).height(24.dp),
+                            )
+                            HudIconAction(
+                                icon = Icons.Default.Add,
+                                tint = NexoraPalette.CyberCyan,
+                                contentDesc = "Raise Joystick Sensitivity",
+                                onClick = {
+                                    onChangeJoystickSensitivity((joySens + 0.10f).coerceIn(0.10f, 3.00f))
+                                    onCommitZoneDrag()
+                                },
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Camera: ${(camSens * 100).toInt()}%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.width(96.dp),
+                            )
+                            HudIconAction(
+                                icon = Icons.Default.Remove,
+                                tint = NexoraPalette.VioletGlow,
+                                contentDesc = "Lower Camera Sensitivity",
+                                onClick = {
+                                    onChangeCameraSensitivity((camSens - 0.10f).coerceIn(0.10f, 4.00f))
+                                    onCommitZoneDrag()
+                                },
+                            )
+                            Slider(
+                                value = camSens,
+                                onValueChange = onChangeCameraSensitivity,
+                                onValueChangeFinished = onCommitZoneDrag,
+                                valueRange = 0.10f..4.00f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = NexoraPalette.EmeraldReady,
+                                    activeTrackColor = NexoraPalette.VioletGlow,
+                                ),
+                                modifier = Modifier.width(150.dp).height(24.dp),
+                            )
+                            HudIconAction(
+                                icon = Icons.Default.Add,
+                                tint = NexoraPalette.VioletGlow,
+                                contentDesc = "Raise Camera Sensitivity",
+                                onClick = {
+                                    onChangeCameraSensitivity((camSens + 0.10f).coerceIn(0.10f, 4.00f))
+                                    onCommitZoneDrag()
+                                },
+                            )
+                        }
+                    }
                 }
             }
 

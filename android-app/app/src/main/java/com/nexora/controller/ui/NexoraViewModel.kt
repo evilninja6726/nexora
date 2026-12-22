@@ -254,6 +254,26 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /**
+     * Updates joystick movement sensitivity (10%..300%) live in memory.
+     */
+    fun updateJoystickSensitivity(sensitivity: Float) {
+        val current = profileStorage.activeProfile.value
+        val clamped = sensitivity.coerceIn(0.10f, 3.00f)
+        val updated = current.copy(leftStickConfig = current.leftStickConfig.copy(sensitivity = clamped))
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = false)
+    }
+
+    /**
+     * Updates camera rotation sensitivity (10%..400%) live in memory.
+     */
+    fun updateCameraSensitivity(sensitivity: Float) {
+        val current = profileStorage.activeProfile.value
+        val clamped = sensitivity.coerceIn(0.10f, 4.00f)
+        val updated = current.copy(rightStickConfig = current.rightStickConfig.copy(sensitivity = clamped))
+        profileStorage.saveOrUpdateProfile(updated, persistImmediately = false)
+    }
+
+    /**
      * Persists dragged/resized button changes once when the user finishes adjusting.
      */
     fun commitZoneDrag() {
@@ -262,12 +282,13 @@ class NexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun resetZoneOffsets() {
-        updateActiveProfile {
-            it.copy(
-                zoneOffsets = emptyMap(),
-                zoneScales = emptyMap(),
-                buttonScale = 1.0f,
-                joystickScale = 1.0f,
+        updateActiveProfile { current ->
+            val preset = ControllerProfile.builtInPresets().firstOrNull { it.id == current.id }
+            current.copy(
+                zoneOffsets = preset?.zoneOffsets ?: emptyMap(),
+                zoneScales = preset?.zoneScales ?: emptyMap(),
+                buttonScale = preset?.buttonScale ?: 1.0f,
+                joystickScale = preset?.joystickScale ?: 1.0f,
             )
         }
     }

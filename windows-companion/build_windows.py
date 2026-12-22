@@ -215,7 +215,7 @@ def main() -> None:
     print(f"  Built {exe_path.name} ({exe_path.stat().st_size} bytes)")
 
     guide_txt = (
-        "NEXORA Companion for Windows (v1.6.0)\r\n"
+        "NEXORA Companion for Windows (v1.7.0)\r\n"
         "=====================================\r\n\r\n"
         "1. Keep this 'NEXORA Companion' folder extracted together (do not delete the 'xinput-bridge' folder).\r\n"
         "2. Double-click 'NEXORA Companion.exe'.\r\n"
@@ -225,9 +225,9 @@ def main() -> None:
     )
     (pkg_dir / "HOW TO PLAY ON WINDOWS.txt").write_bytes(guide_txt.encode("utf-8"))
 
-    # 3. Package dist/NEXORA-Companion-Windows-v1.6.0.zip
-    print("[3/3] Packaging dist/NEXORA-Companion-Windows-v1.6.0.zip...")
-    zip_path = dist_dir / "NEXORA-Companion-Windows-v1.6.0.zip"
+    # 3. Package dist/NEXORA-Companion-Windows-v1.7.0.zip
+    print("[3/3] Packaging dist/NEXORA-Companion-Windows-v1.7.0.zip...")
+    zip_path = dist_dir / "NEXORA-Companion-Windows-v1.7.0.zip"
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:

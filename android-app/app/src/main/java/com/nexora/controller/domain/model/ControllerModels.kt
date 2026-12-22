@@ -156,6 +156,7 @@ data class ControllerProfile(
     val handedness: HandednessLayout = HandednessLayout.RIGHT_HANDED,
     val leftStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.12f, sensitivity = 1.0f, responseCurve = ResponseCurve.LINEAR),
     val rightStickConfig: JoystickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.0f, responseCurve = ResponseCurve.PRECISION),
+    val cameraVerticalMultiplier: Float = 1.0f,
     val zoneOffsets: Map<ControlZoneId, NormalizedOffset> = emptyMap(),
     val zoneScales: Map<ControlZoneId, Float> = emptyMap(),
     val customKeyMappings: Map<String, String> = defaultKeyMappings(),
@@ -196,6 +197,37 @@ data class ControllerProfile(
         )
 
         fun builtInPresets(): List<ControllerProfile> = listOf(
+            ControllerProfile(
+                id = "recommended",
+                name = "Recommended",
+                gameTitle = "Touch camera + ergonomic thumb layout",
+                preferXInput = true,
+                alignment = ControllerAlignment.SYMMETRICAL_PS,
+                rightLookMode = RightLookMode.TOUCH_SWIPE,
+                leftStickConfig = JoystickConfig(deadZone = 0.10f, sensitivity = 1.00f, responseCurve = ResponseCurve.LINEAR),
+                rightStickConfig = JoystickConfig(deadZone = 0.04f, sensitivity = 1.15f, responseCurve = ResponseCurve.LINEAR),
+                zoneOffsets = mapOf(
+                    ControlZoneId.LEFT_STICK to NormalizedOffset(dx = -0.1067f, dy = -0.0027f),
+                    ControlZoneId.DPAD to NormalizedOffset(dx = -0.0894f, dy = 0.0258f),
+                    ControlZoneId.L3 to NormalizedOffset(dx = -0.0850f, dy = -0.0678f),
+                    ControlZoneId.R3 to NormalizedOffset(dx = 0.0234f, dy = 0.0168f),
+                    ControlZoneId.BUTTON_Y to NormalizedOffset(dx = 0.0328f, dy = 0.0042f),
+                    ControlZoneId.BUTTON_X to NormalizedOffset(dx = 0.0378f, dy = -0.0059f),
+                    ControlZoneId.BUTTON_B to NormalizedOffset(dx = 0.0278f, dy = -0.0037f),
+                    ControlZoneId.BUTTON_A to NormalizedOffset(dx = 0.0297f, dy = -0.0187f),
+                    ControlZoneId.R1 to NormalizedOffset(dx = -0.0060f, dy = 0.0f),
+                    ControlZoneId.BUTTON_SELECT to NormalizedOffset(dx = -0.0020f, dy = 0.0f),
+                ),
+                zoneScales = mapOf(
+                    ControlZoneId.LEFT_STICK to 0.70f,
+                    ControlZoneId.DPAD to 0.80f,
+                    ControlZoneId.BUTTON_Y to 0.90f,
+                    ControlZoneId.BUTTON_X to 0.90f,
+                    ControlZoneId.BUTTON_B to 0.90f,
+                    ControlZoneId.BUTTON_A to 0.90f,
+                    ControlZoneId.BUTTON_SELECT to 0.60f,
+                ),
+            ),
             ControllerProfile(
                 id = "layout-1",
                 name = "Layout 1",

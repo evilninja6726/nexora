@@ -23,7 +23,8 @@ class ProfileRepositoryAndCustomizationTest {
 
         val storage1 = ProfileStorage(file)
         val presetNames = storage1.profiles.value.map { it.name }
-        assertEquals(listOf("Layout 1", "Layout 2", "Layout 3", "Layout 4"), presetNames)
+        assertEquals(listOf("Recommended", "Layout 1", "Layout 2", "Layout 3", "Layout 4"), presetNames)
+        assertEquals("recommended", storage1.activeProfile.value.id)
         assertFalse(presetNames.any { it == "Layout 5" || it == "Layout 6" })
 
         // Customize Layout 2 (Touch-Screen Camera) and then copy from Layout 2 into a new Layout 5

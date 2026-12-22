@@ -130,10 +130,12 @@ class MultiTouchControllerEngine {
                             val dtMs = if (rawDt <= 1L) 14f else rawDt.coerceIn(5L, 50L).toFloat()
                             existing.lastMoveMs = pt.timestampMs
 
-                            val refSpeedPxPerMs = (zones.stickRadius * 0.014f).coerceAtLeast(0.65f)
-                            val sens = profile.rightStickConfig.sensitivity.coerceIn(0.35f, 2.5f)
+                            val baseUnit = minOf(zones.widthPx * 0.45f, zones.heightPx)
+                            val refSpeedPxPerMs = (baseUnit * 0.150f * 0.014f).coerceAtLeast(0.65f)
+                            val sens = profile.rightStickConfig.sensitivity.coerceIn(0.10f, 4.00f)
+                            val vertMult = profile.cameraVerticalMultiplier.coerceIn(0.25f, 2.00f)
                             var instVx = (dx / dtMs) / refSpeedPxPerMs * sens
-                            var instVy = (-dy / dtMs) / refSpeedPxPerMs * sens
+                            var instVy = (-dy / dtMs) / refSpeedPxPerMs * sens * vertMult
 
                             val mag = hypot(instVx, instVy)
                             if (mag > 1f) {
@@ -279,8 +281,9 @@ class MultiTouchControllerEngine {
                     val rawDx = assignment.currentX - assignment.originX
                     val rawDy = assignment.currentY - assignment.originY
                     val vec = StickProcessor.process(rawDx, rawDy, z.rightStickRadius, profile.rightStickConfig)
+                    val vertMult = profile.cameraVerticalMultiplier.coerceIn(0.25f, 2.00f)
                     rx = vec.x
-                    ry = vec.y
+                    ry = (vec.y * vertMult).coerceIn(-1f, 1f)
                     val dist = hypot(rawDx, rawDy)
                     val clampScale = if (dist > z.rightStickRadius && dist > 0f) z.rightStickRadius / dist else 1f
                     rightKnobX = rawDx * clampScale
